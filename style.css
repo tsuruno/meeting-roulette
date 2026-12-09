@@ -83,6 +83,7 @@ button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 3px solid #315baf; outline-offset: 3px; }
 
 [data-kind=facilitator] { --card: #d4ece4; --accent: #6aab98; }
+[data-kind=timekeeper] { --card: #f9e2ce; --accent: #c9926a; }
 [data-kind=order] { --card: #eadff4; --accent: #a887c5; }
 [data-kind=order-prompt] { --card: #dcecf9; --accent: #789fc2; }
 [data-kind=focus] { --card: #ffedab; --accent: #c39a2e; }
