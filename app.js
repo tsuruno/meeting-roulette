@@ -100,39 +100,7 @@ const previousFocus = `${previousDefaults.focus}
 会議を早く終えられるなら切り上げる
 最後に一言で会議の結論を確認する`;
 
-const defaults = {
-  ...previousDefaults,
-  orderPrompt: `今朝早く起きた人から
-スマホの充電残量が少ない人から
-誕生日を１月１日から月日順に
-次の誕生日が近い人から
-名前の読みの五十音順
-名字の読みを五十音の逆順に
-呼ばれたい名前の文字数が少ない人から
-会議に入った順
-話したい人から挙手順
-ファシリが最初に話し、その人が次の人を指名する
-前回最後に話した人から。その後は前回と同じ順
-前回と逆の順番
-１〜20の数字をチャットか紙に出して、小さい順
-１〜100で選んだ数字が50に近い順
-じゃんけんで勝った人から
-じゃんけんで負けた人から
-好きな曜日で月曜から日曜の順
-好きな季節で春・夏・秋・冬の順
-好きな色を一つ挙げ、色名の五十音順
-好きな動物を一つ挙げ、動物名の五十音順
-今食べたいものを一つ挙げ、名前が短い順
-好きな果物を一つ挙げ、名前の五十音順
-好きなおにぎりの具を一つ挙げ、名前の五十音順
-好きな飲み物を一つ挙げ、名前の五十音順
-朝はパン派、白ごはん派、その他の順
-朝型派から夜型派の順
-あんこはこしあん派、つぶあん派、その他の順
-おやつは甘い派、しょっぱい派、その他の順
-好きなものを一つ挙げ、名前の最後の文字の五十音順
-チームに入った時期が新しい人から`,
-  focus: `もし会議が始まったら、今日決めたいことを一文で確認する
+const ifThenFocus = `もし会議が始まったら、今日決めたいことを一文で確認する
 もし自分の報告の番になったら、結論を一文で伝えてから理由を話す
 もし前回からの進捗を聞かれたら、変わった点を一つ挙げる
 もし発表が30秒を超えたら、残りは要点一つに絞る
@@ -181,7 +149,45 @@ const defaults = {
 もし会議を予定より早く終えられそうなら、残りの議題があるか一度だけ確認する
 もし会議の最後に時間が余ったら、今日役立った発言を一つ挙げる
 もし欠席者にも共有が必要なら、会議後に結論と次の行動を一文ずつ送る
-もし終了前にやることが複数残ったら、最初に着手することを一つ確認する`,
+もし終了前にやることが複数残ったら、最初に着手することを一つ確認する`;
+
+const concealedOrderPrompt = '好きなものを一つ挙げ、名前の最後の文字の五十音順';
+const concealedOrderQuestion = '好きなものを一つ挙げてください';
+const concealedOrderRule = '挙げたものの名前を、最後の文字の五十音順に並べます。';
+
+const defaults = {
+  ...previousDefaults,
+  orderPrompt: `今朝早く起きた人から
+スマホの充電残量が少ない人から
+誕生日を１月１日から月日順に
+次の誕生日が近い人から
+名前の読みの五十音順
+名字の読みを五十音の逆順に
+呼ばれたい名前の文字数が少ない人から
+会議に入った順
+話したい人から挙手順
+ファシリが最初に話し、その人が次の人を指名する
+前回最後に話した人から。その後は前回と同じ順
+前回と逆の順番
+１〜20の数字をチャットか紙に出して、小さい順
+１〜100で選んだ数字が50に近い順
+じゃんけんで勝った人から
+じゃんけんで負けた人から
+好きな曜日で月曜から日曜の順
+好きな季節で春・夏・秋・冬の順
+好きな色を一つ挙げ、色名の五十音順
+好きな動物を一つ挙げ、動物名の五十音順
+今食べたいものを一つ挙げ、名前が短い順
+好きな果物を一つ挙げ、名前の五十音順
+好きなおにぎりの具を一つ挙げ、名前の五十音順
+好きな飲み物を一つ挙げ、名前の五十音順
+朝はパン派、白ごはん派、その他の順
+朝型派から夜型派の順
+あんこはこしあん派、つぶあん派、その他の順
+おやつは甘い派、しょっぱい派、その他の順
+${concealedOrderPrompt}
+チームに入った時期が新しい人から`,
+  focus: previousFocus,
   icebreaker: `${previousDefaults.icebreaker}
 最近おいしかった食べ物は？
 今日の朝ごはんは何だった？
@@ -266,7 +272,7 @@ const lists = { ...defaults };
 let selected = ['facilitator'];
 let editing;
 let pointerStartedOutside = false;
-let resultsText = '';
+let orderRuleRevealed = false;
 const completed = new Map();
 let spinning = false;
 
@@ -298,7 +304,7 @@ for (const key of Object.keys(lists)) {
   // Older versions stored every list together, including untouched defaults.
   const wasDefault = saved === previousDefaults[key]
     || (key === 'orderPrompt' && saved === previousOrderPrompt)
-    || (key === 'focus' && saved === previousFocus);
+    || (key === 'focus' && saved === ifThenFocus);
   if (typeof saved === 'string' && !wasDefault) lists[key] = saved;
 }
 const icebreakerSelection = load(icebreakerKey);
@@ -320,7 +326,6 @@ function edit(key) {
 function updateEditor() {
   const count = candidates(candidateInput.value).length;
   editorMessage.textContent = `${count} 件の候補（最大 ${maximum} 件。空行・重複は除外）`;
-  if (editing === 'focus') editorMessage.textContent += ' 「もし○○が起きたら、△△する」の形で書けます。';
   candidateInput.setCustomValidity(count > maximum ? `${maximum} 件以内にしてください。` : '');
 }
 
@@ -472,10 +477,14 @@ function pick(options) {
   return options[Math.floor(Math.random() * options.length)];
 }
 
+function displayReelText(reel, value) {
+  return reel.key === 'orderPrompt' && value === concealedOrderPrompt ? concealedOrderQuestion : value;
+}
+
 function showReel(reel, center, top = '', bottom = '') {
-  reel.value.textContent = center;
-  reel.edges[0].textContent = top;
-  reel.edges[1].textContent = bottom;
+  reel.value.textContent = displayReelText(reel, center);
+  reel.edges[0].textContent = displayReelText(reel, top);
+  reel.edges[1].textContent = displayReelText(reel, bottom);
 }
 
 async function spin(reel, winner, reelIndex, reducedMotion) {
@@ -526,6 +535,7 @@ function resetReel(reel) {
 }
 
 async function draw(entry, reducedMotion, roleWinner) {
+  if (entry.id === 'order-prompt') orderRuleRevealed = false;
   if (entry.id === 'order') {
     const reel = entry.reels[0];
     const order = shuffle(reel.options);
@@ -547,24 +557,56 @@ async function draw(entry, reducedMotion, roleWinner) {
   return winners.join(' × ');
 }
 
+function completedEntries() {
+  return cards.filter(entry => entry.checkbox.checked && completed.has(entry.id));
+}
+
+function appendConcealedRule(section) {
+  const question = document.createElement('p');
+  question.textContent = concealedOrderQuestion;
+  const rule = document.createElement('p');
+  rule.id = 'order-reveal-rule';
+  rule.textContent = concealedOrderRule;
+  rule.hidden = !orderRuleRevealed;
+  section.append(question, rule);
+  if (orderRuleRevealed) return;
+
+  const reveal = document.createElement('button');
+  reveal.type = 'button';
+  reveal.textContent = '並べ方を見る';
+  reveal.setAttribute('aria-controls', rule.id);
+  reveal.setAttribute('aria-expanded', 'false');
+  reveal.addEventListener('click', () => {
+    orderRuleRevealed = true;
+    rule.hidden = false;
+    reveal.setAttribute('aria-expanded', 'true');
+    reveal.textContent = '並べ方を表示済み';
+    reveal.disabled = true;
+    copyStatus.hidden = true;
+  });
+  section.append(reveal);
+}
+
+function isConcealedOrder(entry, value) {
+  return entry.id === 'order-prompt' && value === concealedOrderPrompt;
+}
+
 function showResults(reducedMotion) {
-  const entries = cards.filter(entry => entry.checkbox.checked && completed.has(entry.id));
-  const sections = entries.map(entry => {
+  const sections = completedEntries().map(entry => {
     const section = document.createElement('section');
     section.className = 'result-item';
     section.dataset.kind = entry.id;
     const heading = document.createElement('h3');
     heading.textContent = entry.title;
     const value = completed.get(entry.id);
-    section.append(heading, Array.isArray(value) ? orderList(value) : value);
+    section.append(heading);
+    if (isConcealedOrder(entry, value)) {
+      appendConcealedRule(section);
+    } else {
+      section.append(Array.isArray(value) ? orderList(value) : value);
+    }
     return section;
   });
-  const blocks = entries.map(entry => {
-    const value = completed.get(entry.id);
-    const lines = Array.isArray(value) ? value.map((name, rank) => `${rank + 1}. ${name}`).join('\n') : value;
-    return `${entry.title}\n${lines}`;
-  });
-  resultsText = `抽選結果\n\n${blocks.join('\n\n')}`;
   copyStatus.hidden = true;
   resultsList.replaceChildren(...sections);
   results.hidden = false;
@@ -572,9 +614,21 @@ function showResults(reducedMotion) {
   results.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'instant' : 'smooth' });
 }
 
+function copyableResults() {
+  const blocks = completedEntries().map(entry => {
+    const value = completed.get(entry.id);
+    let lines = Array.isArray(value) ? value.map((name, rank) => `${rank + 1}. ${name}`).join('\n') : value;
+    if (isConcealedOrder(entry, value)) {
+      lines = orderRuleRevealed ? `${concealedOrderQuestion}\n${concealedOrderRule}` : concealedOrderQuestion;
+    }
+    return `${entry.title}\n${lines}`;
+  });
+  return `抽選結果\n\n${blocks.join('\n\n')}`;
+}
+
 copyButton.addEventListener('click', async () => {
   try {
-    await navigator.clipboard.writeText(resultsText);
+    await navigator.clipboard.writeText(copyableResults());
     copyStatus.textContent = '抽選結果をコピーしました。';
   } catch {
     copyStatus.textContent = 'コピーできませんでした。結果のテキストを選択してコピーしてください。';
