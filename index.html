@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="会議の発表順、今日のテーマ、担当とお題を決めるスロット。">
+<meta name="description" content="会議の発表順、今日のテーマ、参加者とお題を選ぶスロット。">
 <title>ミーティングルーレット</title>
-<link rel="stylesheet" href="./style.css?v=4">
-<script defer src="./app.js?v=4"></script>
+<link rel="stylesheet" href="./style.css?v=5">
+<script defer src="./app.js?v=5"></script>
 </head>
 <body>
 <header class="bar"><a class="brand" href="./"><span aria-hidden="true">✳</span> ミーティングルーレット</a><a class="source" href="https://github.com/tsuruno/meeting-roulette">GitHub</a></header>
@@ -18,7 +18,7 @@
     <legend>使うスロット</legend>
     <label class="enabled" data-kind="order"><input type="checkbox" value="order" aria-controls="draw-order"> 発表順</label>
     <label class="enabled" data-kind="focus"><input type="checkbox" value="focus" aria-controls="draw-focus"> 今日のテーマ</label>
-    <label class="enabled" data-kind="pair"><input type="checkbox" value="pair" aria-controls="draw-pair" checked> 担当 × お題</label>
+    <label class="enabled" data-kind="pair"><input type="checkbox" value="pair" aria-controls="draw-pair" checked> 参加者 × お題</label>
     <label class="enabled" data-kind="icebreaker"><input type="checkbox" value="icebreaker" aria-controls="draw-icebreaker"> アイスブレイク</label>
     <label class="enabled" data-kind="retro"><input type="checkbox" value="retro" aria-controls="draw-retro"> 振り返り</label>
   </fieldset>
@@ -41,7 +41,7 @@
     </section>
     <section class="draw-card" id="draw-pair" data-draw="pair" data-kind="pair" hidden>
       <header class="draw-header">
-        <h2>担当 × お題</h2>
+        <h2>参加者 × お題</h2>
       </header>
       <div class="reels"></div>
       <div class="outcome" role="status" aria-atomic="true"></div>
