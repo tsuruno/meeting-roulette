@@ -1,5 +1,6 @@
 const defaults = {
   people: 'さくら\nはる\nひなた\nあおい',
+  orderPrompt: '今朝早く起きた人から\nスマホの充電残量が少ない人から\n今日最初に飲み物を飲んだのが早い人から\n次の誕生日が近い人から\n今日、家を出るのが早かった人から',
   focus: '最初に結論を伝える\nまだ話していない人に意見を聞く\n良かった点を１つ共有する\n最後に次の一歩を確認する',
   tasks: '最初に近況を話す\nみんなに質問を１つ投げる\n会議の要点をまとめる\n最後に次のアクションを確認する',
   icebreaker: '最近ちょっと嬉しかったことは？\n今の気分を天気で表すと？\n最近誰かに勧めたいものは？\n今日の自分にひと言かけるなら？',
@@ -7,12 +8,14 @@ const defaults = {
 
 const definitions = {
   order: [['people', '参加者']],
+  'order-prompt': [['orderPrompt', 'このお題で発表順を決める']],
   focus: [['focus', 'テーマ']],
   pair: [['people', '参加者'], ['tasks', 'お題']],
   icebreaker: [['people', '話す人'], ['icebreaker', '質問']],
 };
 const listTitles = {
   people: '参加者',
+  orderPrompt: '順番を決めるお題',
   focus: '今日のテーマ',
   tasks: 'お題',
   icebreaker: 'アイスブレイクの質問',
