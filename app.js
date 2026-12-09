@@ -151,9 +151,76 @@ const ifThenFocus = `もし会議が始まったら、今日決めたいこと�
 もし欠席者にも共有が必要なら、会議後に結論と次の行動を一文ずつ送る
 もし終了前にやることが複数残ったら、最初に着手することを一つ確認する`;
 
-const concealedOrderPrompt = '好きなものを一つ挙げ、名前の最後の文字の五十音順';
-const concealedOrderQuestion = '好きなものを一つ挙げてください';
-const concealedOrderRule = '挙げたものの名前を、最後の文字の五十音順に並べます。';
+const orderChallenges = new Map([
+  ['１〜20の数字をチャットか紙に出して、小さい順', {
+    question: '１〜20から数字を一つ選び、全員同時に出してください',
+    rule: '数字が小さい人から話します。',
+  }],
+  ['１〜100で選んだ数字が50に近い順', {
+    question: '１〜100から数字を一つ選び、全員同時に出してください',
+    rule: '選んだ数字が50に近い人から話します。',
+  }],
+  ['じゃんけんで勝った人から', {
+    question: 'みんなでじゃんけんをしてください',
+    rule: '勝った人から話します。',
+  }],
+  ['じゃんけんで負けた人から', {
+    question: 'みんなでじゃんけんをしてください',
+    rule: '負けた人から話します。',
+  }],
+  ['好きな曜日で月曜から日曜の順', {
+    question: '好きな曜日を一つ挙げてください',
+    rule: '月曜日から日曜日の順に話します。',
+  }],
+  ['好きな季節で春・夏・秋・冬の順', {
+    question: '好きな季節を一つ挙げてください',
+    rule: '春、夏、秋、冬の順に話します。',
+  }],
+  ['好きな色を一つ挙げ、色名の五十音順', {
+    question: '好きな色を一つ挙げてください',
+    rule: '色の名前の五十音順に話します。',
+  }],
+  ['好きな動物を一つ挙げ、動物名の五十音順', {
+    question: '好きな動物を一つ挙げてください',
+    rule: '動物の名前の五十音順に話します。',
+  }],
+  ['今食べたいものを一つ挙げ、名前が短い順', {
+    question: '今食べたいものを一つ挙げてください',
+    rule: '食べたいものの名前をひらがなで数え、文字数が少ない人から話します。',
+  }],
+  ['好きな果物を一つ挙げ、名前の五十音順', {
+    question: '好きな果物を一つ挙げてください',
+    rule: '果物の名前の五十音順に話します。',
+  }],
+  ['好きなおにぎりの具を一つ挙げ、名前の五十音順', {
+    question: '好きなおにぎりの具を一つ挙げてください',
+    rule: '具の名前の五十音順に話します。',
+  }],
+  ['好きな飲み物を一つ挙げ、名前の五十音順', {
+    question: '好きな飲み物を一つ挙げてください',
+    rule: '飲み物の名前の五十音順に話します。',
+  }],
+  ['朝はパン派、白ごはん派、その他の順', {
+    question: '朝ごはんはパン派、白ごはん派、それともその他ですか？',
+    rule: 'パン派、白ごはん派、その他の順に話します。',
+  }],
+  ['朝型派から夜型派の順', {
+    question: '朝型と夜型なら、どちらに近いですか？',
+    rule: '朝型に近い人から夜型に近い人の順に話します。',
+  }],
+  ['あんこはこしあん派、つぶあん派、その他の順', {
+    question: 'あんこはこしあん派、つぶあん派、それともその他ですか？',
+    rule: 'こしあん派、つぶあん派、その他の順に話します。',
+  }],
+  ['おやつは甘い派、しょっぱい派、その他の順', {
+    question: 'おやつは甘い派、しょっぱい派、それともその他ですか？',
+    rule: '甘い派、しょっぱい派、その他の順に話します。',
+  }],
+  ['好きなものを一つ挙げ、名前の最後の文字の五十音順', {
+    question: '好きなものを一つ挙げてください',
+    rule: '挙げたものの名前を、最後の文字の五十音順に並べます。',
+  }],
+]);
 
 const defaults = {
   ...previousDefaults,
@@ -169,23 +236,7 @@ const defaults = {
 ファシリが最初に話し、その人が次の人を指名する
 前回最後に話した人から。その後は前回と同じ順
 前回と逆の順番
-１〜20の数字をチャットか紙に出して、小さい順
-１〜100で選んだ数字が50に近い順
-じゃんけんで勝った人から
-じゃんけんで負けた人から
-好きな曜日で月曜から日曜の順
-好きな季節で春・夏・秋・冬の順
-好きな色を一つ挙げ、色名の五十音順
-好きな動物を一つ挙げ、動物名の五十音順
-今食べたいものを一つ挙げ、名前が短い順
-好きな果物を一つ挙げ、名前の五十音順
-好きなおにぎりの具を一つ挙げ、名前の五十音順
-好きな飲み物を一つ挙げ、名前の五十音順
-朝はパン派、白ごはん派、その他の順
-朝型派から夜型派の順
-あんこはこしあん派、つぶあん派、その他の順
-おやつは甘い派、しょっぱい派、その他の順
-${concealedOrderPrompt}
+${[...orderChallenges.keys()].join('\n')}
 チームに入った時期が新しい人から`,
   focus: previousFocus,
   icebreaker: `${previousDefaults.icebreaker}
@@ -478,7 +529,7 @@ function pick(options) {
 }
 
 function displayReelText(reel, value) {
-  return reel.key === 'orderPrompt' && value === concealedOrderPrompt ? concealedOrderQuestion : value;
+  return reel.key === 'orderPrompt' ? orderChallenges.get(value)?.question ?? value : value;
 }
 
 function showReel(reel, center, top = '', bottom = '') {
@@ -561,12 +612,12 @@ function completedEntries() {
   return cards.filter(entry => entry.checkbox.checked && completed.has(entry.id));
 }
 
-function appendConcealedRule(section) {
+function appendConcealedRule(section, challenge) {
   const question = document.createElement('p');
-  question.textContent = concealedOrderQuestion;
+  question.textContent = challenge.question;
   const rule = document.createElement('p');
   rule.id = 'order-reveal-rule';
-  rule.textContent = concealedOrderRule;
+  rule.textContent = challenge.rule;
   rule.hidden = !orderRuleRevealed;
   section.append(question, rule);
   if (orderRuleRevealed) return;
@@ -587,8 +638,8 @@ function appendConcealedRule(section) {
   section.append(reveal);
 }
 
-function isConcealedOrder(entry, value) {
-  return entry.id === 'order-prompt' && value === concealedOrderPrompt;
+function concealedChallenge(entry, value) {
+  return entry.id === 'order-prompt' ? orderChallenges.get(value) : undefined;
 }
 
 function showResults(reducedMotion) {
@@ -600,8 +651,9 @@ function showResults(reducedMotion) {
     heading.textContent = entry.title;
     const value = completed.get(entry.id);
     section.append(heading);
-    if (isConcealedOrder(entry, value)) {
-      appendConcealedRule(section);
+    const challenge = concealedChallenge(entry, value);
+    if (challenge) {
+      appendConcealedRule(section, challenge);
     } else {
       section.append(Array.isArray(value) ? orderList(value) : value);
     }
@@ -618,8 +670,9 @@ function copyableResults() {
   const blocks = completedEntries().map(entry => {
     const value = completed.get(entry.id);
     let lines = Array.isArray(value) ? value.map((name, rank) => `${rank + 1}. ${name}`).join('\n') : value;
-    if (isConcealedOrder(entry, value)) {
-      lines = orderRuleRevealed ? `${concealedOrderQuestion}\n${concealedOrderRule}` : concealedOrderQuestion;
+    const challenge = concealedChallenge(entry, value);
+    if (challenge) {
+      lines = orderRuleRevealed ? `${challenge.question}\n${challenge.rule}` : challenge.question;
     }
     return `${entry.title}\n${lines}`;
   });
