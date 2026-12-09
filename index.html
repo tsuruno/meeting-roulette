@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="会議の発表順、今日のテーマ、参加者とお題を選ぶスロット。">
 <title>ミーティングルーレット</title>
-<link rel="stylesheet" href="./style.css?v=8">
+<link rel="stylesheet" href="./style.css?v=9">
 <script defer src="./app.js?v=8"></script>
 </head>
 <body>
@@ -14,15 +14,17 @@
   <a class="source" href="https://github.com/tsuruno/meeting-roulette">GitHub</a>
 </header>
 <main>
-  <fieldset class="selector">
-    <legend>使うスロット</legend>
-    <label class="enabled" data-kind="order"><input type="checkbox" value="order" aria-controls="draw-order"> 発表順</label>
-    <label class="enabled" data-kind="order-prompt"><input type="checkbox" value="order-prompt" aria-controls="draw-order-prompt"> 順番の決め方</label>
-    <label class="enabled" data-kind="focus"><input type="checkbox" value="focus" aria-controls="draw-focus"> 今日のテーマ</label>
-    <label class="enabled" data-kind="pair"><input type="checkbox" value="pair" aria-controls="draw-pair" checked> 参加者 × お題</label>
-    <label class="enabled" data-kind="icebreaker"><input type="checkbox" value="icebreaker" aria-controls="draw-icebreaker"> アイスブレイク</label>
-  </fieldset>
-  <button id="draw" class="primary" type="button" disabled>選んだスロットを回す</button>
+  <div class="controls">
+    <fieldset class="selector">
+      <legend>使うスロット</legend>
+      <label class="enabled" data-kind="order"><input type="checkbox" value="order" aria-controls="draw-order"> 発表順</label>
+      <label class="enabled" data-kind="order-prompt"><input type="checkbox" value="order-prompt" aria-controls="draw-order-prompt"> 順番の決め方</label>
+      <label class="enabled" data-kind="focus"><input type="checkbox" value="focus" aria-controls="draw-focus"> 今日のテーマ</label>
+      <label class="enabled" data-kind="pair"><input type="checkbox" value="pair" aria-controls="draw-pair" checked> 参加者 × お題</label>
+      <label class="enabled" data-kind="icebreaker"><input type="checkbox" value="icebreaker" aria-controls="draw-icebreaker"> アイスブレイク</label>
+    </fieldset>
+    <button id="draw" class="primary" type="button" disabled>選んだスロットを回す</button>
+  </div>
   <p id="empty" hidden>上のボックスからスロットを選ぶと、ここに表示されます。</p>
   <div id="draws">
     <section class="draw-card" id="draw-order" data-draw="order" data-kind="order" hidden>
