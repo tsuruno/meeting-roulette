@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="会議の発表順、今日のテーマ、参加者とお題を選ぶスロット。">
 <title>ミーティングルーレット</title>
-<link rel="stylesheet" href="./style.css?v=11">
-<script defer src="./app.js?v=11"></script>
+<link rel="stylesheet" href="./style.css?v=12">
+<script defer src="./app.js?v=12"></script>
 </head>
 <body>
 <header class="bar">
@@ -18,6 +18,7 @@
     <fieldset class="selector">
       <legend>使うスロット</legend>
       <label class="enabled" data-kind="facilitator"><input type="checkbox" value="facilitator" aria-controls="draw-facilitator" checked> 今日のファシリ</label>
+      <label class="enabled" data-kind="timekeeper"><input type="checkbox" value="timekeeper" aria-controls="draw-timekeeper"> タイムキーパー</label>
       <label class="enabled" data-kind="order"><input type="checkbox" value="order" aria-controls="draw-order"> 発表順</label>
       <label class="enabled" data-kind="order-prompt"><input type="checkbox" value="order-prompt" aria-controls="draw-order-prompt"> 順番の決め方</label>
       <label class="enabled" data-kind="focus"><input type="checkbox" value="focus" aria-controls="draw-focus"> 今日のテーマ</label>
@@ -30,6 +31,12 @@
     <section class="draw-card" id="draw-facilitator" data-draw="facilitator" data-kind="facilitator" hidden>
       <header class="draw-header">
         <h2>今日のファシリ</h2>
+      </header>
+      <div class="reels"></div>
+    </section>
+    <section class="draw-card" id="draw-timekeeper" data-draw="timekeeper" data-kind="timekeeper" hidden>
+      <header class="draw-header">
+        <h2>タイムキーパー</h2>
       </header>
       <div class="reels"></div>
     </section>
