@@ -182,6 +182,7 @@ let selected = ['facilitator'];
 let editing;
 let pointerStartedOutside = false;
 let resultsText = '';
+const completed = new Map();
 let spinning = false;
 
 function load(key) {
@@ -236,6 +237,12 @@ function updateEditor() {
 const cards = [...document.querySelectorAll('[data-draw]')].map(card => {
   const id = card.dataset.draw;
   const title = card.querySelector('h2').textContent;
+  const runButton = document.createElement('button');
+  runButton.type = 'button';
+  runButton.className = 'draw-one';
+  runButton.textContent = '回す';
+  runButton.setAttribute('aria-label', `${title}を回す`);
+  card.querySelector('.draw-header').append(runButton);
   const checkbox = document.querySelector(`.selector input[value="${id}"]`);
   checkbox.checked = selected.includes(id);
   const reels = definitions[id].map(([key, label]) => {
@@ -256,20 +263,25 @@ const cards = [...document.querySelectorAll('[data-draw]')].map(card => {
   });
   checkbox.addEventListener('change', () => {
     save(selectionKey, cards.filter(entry => entry.checkbox.checked).map(entry => entry.id));
+    if (!checkbox.checked) completed.delete(id);
     results.hidden = true;
     updateSelection();
   });
-  return { id, title, card, checkbox, reels };
+  const entry = { id, title, card, checkbox, runButton, reels };
+  runButton.addEventListener('click', () => runDraws([entry]));
+  return entry;
 });
 
 function refresh(key) {
   for (const card of cards) {
     if (!card.reels.some(reel => reel.key === key)) continue;
+    completed.delete(card.id);
     for (const reel of card.reels) {
       reel.options = candidates(lists[reel.key]);
       const count = reel.options.length;
       resetOrderReel(reel);
       reel.window.removeAttribute('data-landed');
+      reel.strip.setAttribute('aria-hidden', 'true');
       showReel(reel, '—');
       const message = count > maximum ? `候補を ${maximum} 件以内にしてください。` : '編集から候補を追加してください。';
       reel.error.hidden = count > 0 && count <= maximum;
@@ -285,10 +297,14 @@ function updateSelection() {
   updateButton();
 }
 
+function canDraw(entry) {
+  return entry.reels.every(reel => reel.options?.length && reel.options.length <= maximum);
+}
+
 function updateButton() {
+  for (const entry of cards) entry.runButton.disabled = spinning || !canDraw(entry);
   const active = cards.filter(entry => entry.checkbox.checked);
-  const ready = active.length && active.every(entry =>
-    entry.reels.every(reel => reel.options?.length && reel.options.length <= maximum));
+  const ready = active.length && active.every(canDraw);
   drawButton.disabled = spinning || !ready;
   drawButton.textContent = spinning ? '抽選中…' : '選んだスロットを回す';
 }
@@ -339,6 +355,7 @@ function showReel(reel, center, top = '', bottom = '') {
 
 async function spin(reel, winner, reelIndex, reducedMotion) {
   reel.window.removeAttribute('data-landed');
+  reel.strip.setAttribute('aria-hidden', 'true');
   if (!reducedMotion) {
     const options = reel.options;
     const steps = [72, 72, 78, 85, 100, 122, 154, 210, 300];
@@ -358,6 +375,7 @@ async function spin(reel, winner, reelIndex, reducedMotion) {
   }
   showReel(reel, winner);
   reel.window.setAttribute('data-landed', '');
+  reel.strip.removeAttribute('aria-hidden');
 }
 
 function orderList(names) {
@@ -396,19 +414,20 @@ async function draw(entry, reducedMotion) {
   return winners.join(' × ');
 }
 
-function showResults(entries, values, reducedMotion) {
-  const sections = entries.map((entry, index) => {
+function showResults(reducedMotion) {
+  const entries = cards.filter(entry => entry.checkbox.checked && completed.has(entry.id));
+  const sections = entries.map(entry => {
     const section = document.createElement('section');
     section.className = 'result-item';
     section.dataset.kind = entry.id;
     const heading = document.createElement('h3');
     heading.textContent = entry.title;
-    const value = values[index];
+    const value = completed.get(entry.id);
     section.append(heading, Array.isArray(value) ? orderList(value) : value);
     return section;
   });
-  const blocks = entries.map((entry, index) => {
-    const value = values[index];
+  const blocks = entries.map(entry => {
+    const value = completed.get(entry.id);
     const lines = Array.isArray(value) ? value.map((name, rank) => `${rank + 1}. ${name}`).join('\n') : value;
     return `${entry.title}\n${lines}`;
   });
@@ -430,27 +449,30 @@ copyButton.addEventListener('click', async () => {
   copyStatus.hidden = false;
 });
 
-function setSpinning(value) {
-  spinning = value;
+function setSpinning(entries) {
+  spinning = entries.length > 0;
   for (const entry of cards) {
-    entry.checkbox.disabled = value;
-    entry.reels.forEach(reel => { reel.editButton.disabled = value; });
+    entry.checkbox.disabled = spinning;
+    entry.reels.forEach(reel => { reel.editButton.disabled = spinning; });
+    entry.runButton.textContent = entries.includes(entry) ? '抽選中…' : '回す';
   }
   updateButton();
 }
 
-drawButton.addEventListener('click', async () => {
-  const active = cards.filter(entry => entry.checkbox.checked);
+async function runDraws(entries) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   results.hidden = true;
-  setSpinning(true);
+  setSpinning(entries);
   try {
-    const values = await Promise.all(active.map(entry => draw(entry, reducedMotion)));
-    showResults(active, values, reducedMotion);
+    const values = await Promise.all(entries.map(entry => draw(entry, reducedMotion)));
+    entries.forEach((entry, index) => completed.set(entry.id, values[index]));
+    showResults(reducedMotion);
   } finally {
-    setSpinning(false);
+    setSpinning([]);
   }
-});
+}
+
+drawButton.addEventListener('click', () => runDraws(cards.filter(entry => entry.checkbox.checked)));
 
 Object.keys(lists).forEach(refresh);
 
