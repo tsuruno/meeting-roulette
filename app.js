@@ -5,9 +5,7 @@ const previousDefaults = {
   icebreaker: '最近ちょっと嬉しかったことは？\n今の気分を天気で表すと？\n最近誰かに勧めたいものは？\n今日の自分にひと言かけるなら？',
 };
 
-const defaults = {
-  ...previousDefaults,
-  orderPrompt: `${previousDefaults.orderPrompt}
+const previousOrderPrompt = `${previousDefaults.orderPrompt}
 今年の誕生日がもう過ぎた人から
 名前の読みが五十音順で早い人から
 名字の読みが五十音順で後ろの人から
@@ -52,7 +50,40 @@ const defaults = {
 今食べたいものの名前が短い人から
 今日の気分を０〜10で表して大きい数字の人から
 １〜100で思い浮かべた数字が50に近い人から
-手元にある時計を見ずに５秒を数えて、正確だった人から`,
+手元にある時計を見ずに５秒を数えて、正確だった人から`;
+
+const defaults = {
+  ...previousDefaults,
+  orderPrompt: `今朝早く起きた人から
+スマホの充電残量が少ない人から
+誕生日を１月１日から月日順に
+次の誕生日が近い人から
+名前の読みの五十音順
+名字の読みを五十音の逆順に
+呼ばれたい名前の文字数が少ない人から
+会議に入った順
+話したい人から挙手順
+ファシリが最初に話し、その人が次の人を指名する
+前回最後に話した人から。その後は前回と同じ順
+前回と逆の順番
+１〜20の数字をチャットか紙に出して、小さい順
+１〜100で選んだ数字が50に近い順
+じゃんけんで勝った人から
+じゃんけんで負けた人から
+好きな曜日で月曜から日曜の順
+好きな季節で春・夏・秋・冬の順
+好きな色を一つ挙げ、色名の五十音順
+好きな動物を一つ挙げ、動物名の五十音順
+今食べたいものを一つ挙げ、名前が短い順
+好きな果物を一つ挙げ、名前の五十音順
+好きなおにぎりの具を一つ挙げ、名前の五十音順
+好きな飲み物を一つ挙げ、名前の五十音順
+朝はパン派、白ごはん派、その他の順
+朝型派から夜型派の順
+あんこはこしあん派、つぶあん派、その他の順
+おやつは甘い派、しょっぱい派、その他の順
+好きなものを一つ挙げ、名前の最後の文字の五十音順
+チームに入った時期が新しい人から`,
   focus: `${previousDefaults.focus}
 会議のゴールを最初にそろえる
 今日決めたいことを最初に一つ挙げる
@@ -166,8 +197,10 @@ const listTitles = {
 const storageKey = 'meeting-roulette:candidates:v1';
 const selectionKey = 'meeting-roulette:selection:v1';
 const maximum = 100;
+const otherRole = { facilitator: 'timekeeper', timekeeper: 'facilitator' };
 const drawButton = document.querySelector('#draw');
 const empty = document.querySelector('#empty');
+const roleWarning = document.querySelector('#role-warning');
 const results = document.querySelector('#results');
 const resultsList = results.querySelector('.results-list');
 const copyButton = document.querySelector('#copy-results');
@@ -211,7 +244,8 @@ const savedLists = load(storageKey);
 for (const key of Object.keys(lists)) {
   const saved = savedLists?.[key];
   // Older versions stored every list together, including untouched defaults.
-  if (typeof saved === 'string' && saved !== previousDefaults[key]) lists[key] = saved;
+  const wasDefault = saved === previousDefaults[key] || (key === 'orderPrompt' && saved === previousOrderPrompt);
+  if (typeof saved === 'string' && !wasDefault) lists[key] = saved;
 }
 const savedSelection = load(selectionKey);
 if (Array.isArray(savedSelection)) {
@@ -263,7 +297,7 @@ const cards = [...document.querySelectorAll('[data-draw]')].map(card => {
   });
   checkbox.addEventListener('change', () => {
     save(selectionKey, cards.filter(entry => entry.checkbox.checked).map(entry => entry.id));
-    if (!checkbox.checked) completed.delete(id);
+    if (!checkbox.checked && !otherRole[id]) completed.delete(id);
     results.hidden = true;
     updateSelection();
   });
@@ -301,10 +335,24 @@ function canDraw(entry) {
   return entry.reels.every(reel => reel.options?.length && reel.options.length <= maximum);
 }
 
+function roleOptions(entry) {
+  const excluded = completed.get(otherRole[entry.id]);
+  return entry.reels[0].options.filter(name => name !== excluded);
+}
+
 function updateButton() {
-  for (const entry of cards) entry.runButton.disabled = spinning || !canDraw(entry);
   const active = cards.filter(entry => entry.checkbox.checked);
-  const ready = active.length && active.every(canDraw);
+  const activeRoles = active.filter(entry => otherRole[entry.id]);
+  const bothRoles = activeRoles.length === 2;
+  const tooFewForBoth = bothRoles && activeRoles[0].reels[0].options?.length === 1;
+  const blockedRoles = cards.filter(entry =>
+    otherRole[entry.id] && canDraw(entry) && !roleOptions(entry).length);
+  roleWarning.hidden = !tooFewForBoth && !activeRoles.some(entry => blockedRoles.includes(entry));
+  for (const entry of cards) {
+    entry.runButton.disabled = spinning || !canDraw(entry) || blockedRoles.includes(entry);
+  }
+  const ready = active.length && active.every(canDraw)
+    && !tooFewForBoth && !active.some(entry => blockedRoles.includes(entry));
   drawButton.disabled = spinning || !ready;
   drawButton.textContent = spinning ? '抽選中…' : '選んだスロットを回す';
 }
@@ -393,7 +441,7 @@ function resetOrderReel(reel) {
   reel.strip.hidden = false;
 }
 
-async function draw(entry, reducedMotion) {
+async function draw(entry, reducedMotion, roleWinner) {
   if (entry.id === 'order') {
     const reel = entry.reels[0];
     const order = shuffle(reel.options);
@@ -408,7 +456,7 @@ async function draw(entry, reducedMotion) {
     return order;
   }
 
-  const winners = entry.reels.map(reel => pick(reel.options));
+  const winners = roleWinner === undefined ? entry.reels.map(reel => pick(reel.options)) : [roleWinner];
   await Promise.all(entry.reels.map((reel, index) =>
     spin(reel, winners[index], index, reducedMotion)));
   return winners.join(' × ');
@@ -459,12 +507,27 @@ function setSpinning(entries) {
   updateButton();
 }
 
+function pickRoles(entries) {
+  const roles = entries.filter(entry => otherRole[entry.id]);
+  if (roles.length === 1) {
+    const [role] = roles;
+    return { [role.id]: pick(roleOptions(role)) };
+  }
+  if (roles.length === 2) {
+    const [first, second] = roles;
+    const name = pick(first.reels[0].options);
+    return { [first.id]: name, [second.id]: pick(second.reels[0].options.filter(candidate => candidate !== name)) };
+  }
+  return {};
+}
+
 async function runDraws(entries) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const roleWinners = pickRoles(entries);
   results.hidden = true;
   setSpinning(entries);
   try {
-    const values = await Promise.all(entries.map(entry => draw(entry, reducedMotion)));
+    const values = await Promise.all(entries.map(entry => draw(entry, reducedMotion, roleWinners[entry.id])));
     entries.forEach((entry, index) => completed.set(entry.id, values[index]));
     showResults(reducedMotion);
   } finally {
