@@ -86,7 +86,6 @@ button:disabled { opacity: .55; cursor: default; }
 [data-kind=order] { --card: #eadff4; --accent: #a887c5; }
 [data-kind=order-prompt] { --card: #dcecf9; --accent: #789fc2; }
 [data-kind=focus] { --card: #ffedab; --accent: #c39a2e; }
-[data-kind=pair] { --card: #e6ecd3; --accent: #8b9f60; }
 [data-kind=icebreaker] { --card: #f7dbe3; --accent: #c17d91; }
 
 .controls {
