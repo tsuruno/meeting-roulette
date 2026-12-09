@@ -9,7 +9,7 @@ const defaults = {
 const definitions = {
   order: [['people', '参加者']],
   focus: [['focus', 'テーマ']],
-  pair: [['people', '担当'], ['tasks', 'お題']],
+  pair: [['people', '参加者'], ['tasks', 'お題']],
   icebreaker: [['icebreaker', '質問']],
   retro: [['retro', '問い']],
 };
