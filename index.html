@@ -5,17 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="会議の発表順、今日のテーマ、担当とお題を決めるスロット。">
 <title>ミーティングルーレット</title>
-<link rel="stylesheet" href="./style.css">
-<script defer src="./app.js"></script>
+<link rel="stylesheet" href="./style.css?v=3">
+<script defer src="./app.js?v=3"></script>
 </head>
 <body>
 <header class="bar"><a class="brand" href="./"><span aria-hidden="true">✳</span> ミーティングルーレット</a><a class="source" href="https://github.com/tsuruno/meeting-roulette">GitHub</a></header>
 <main>
   <div class="intro">
-    <div><h1>会議に、ひと回し。</h1><p>使う抽選にチェックを入れて回そう。</p></div>
-    <button id="draw" class="primary" type="button">選んだ抽選を回す</button>
+    <div><h1>会議に、ひと回し。</h1><p>今日の会議で回すスロットを選ぼう。</p></div>
   </div>
-  <div id="draws"></div>
+  <fieldset class="selector">
+    <legend>使うスロット</legend>
+    <label class="enabled" data-kind="order"><input type="checkbox" value="order" aria-controls="draw-order"> 発表順</label>
+    <label class="enabled" data-kind="focus"><input type="checkbox" value="focus" aria-controls="draw-focus"> 今日のテーマ</label>
+    <label class="enabled" data-kind="pair"><input type="checkbox" value="pair" aria-controls="draw-pair" checked> 担当 × お題</label>
+  </fieldset>
+  <button id="draw" class="primary" type="button" disabled>選んだスロットを回す</button>
+  <p id="empty" hidden>上のボックスからスロットを選ぶと、ここに表示されます。</p>
+  <div id="draws">
+    <section class="draw-card" id="draw-order" data-draw="order" data-kind="order" hidden>
+      <header class="draw-header">
+        <h2>発表順</h2>
+      </header>
+      <div class="reels"></div>
+      <div class="outcome" role="status" aria-atomic="true"></div>
+    </section>
+    <section class="draw-card" id="draw-focus" data-draw="focus" data-kind="focus" hidden>
+      <header class="draw-header">
+        <h2>今日のテーマ</h2>
+      </header>
+      <div class="reels"></div>
+      <div class="outcome" role="status" aria-atomic="true"></div>
+    </section>
+    <section class="draw-card" id="draw-pair" data-draw="pair" data-kind="pair" hidden>
+      <header class="draw-header">
+        <h2>担当 × お題</h2>
+      </header>
+      <div class="reels"></div>
+      <div class="outcome" role="status" aria-atomic="true"></div>
+    </section>
+  </div>
   <footer class="privacy">候補とチェックの状態は、このブラウザーに保存されます。</footer>
   <p id="storage-warning" role="status"></p>
   <noscript>スロットを使うには JavaScript を有効にしてください。</noscript>
@@ -32,21 +61,17 @@
     </div>
   </form>
 </dialog>
-<template id="draw-template">
-  <section class="draw-card">
-    <header class="draw-header">
-      <h2></h2>
-      <label class="enabled"><input type="checkbox"> 今回使う</label>
-    </header>
-    <div class="reels"></div>
-    <div class="outcome" role="status" aria-atomic="true"></div>
-  </section>
-</template>
 <template id="reel-template">
   <div class="reel-row">
     <div class="reel-label"></div>
-    <div class="reel"><span class="reel-value">—</span></div>
     <button class="edit" type="button">編集</button>
+    <div class="reel" aria-hidden="true">
+      <div class="reel-strip">
+        <span class="reel-edge"></span>
+        <span class="reel-value">—</span>
+        <span class="reel-edge"></span>
+      </div>
+    </div>
     <div class="candidates"></div>
   </div>
 </template>
