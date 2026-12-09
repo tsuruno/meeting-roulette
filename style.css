@@ -136,6 +136,7 @@ button:disabled { opacity: .55; cursor: default; }
 .enabled input { accent-color: var(--ink); flex: none; width: 1rem; height: 1rem; margin: 0; }
 #draw { min-height: 2.85rem; box-shadow: 0 3px 0 var(--ink); }
 #draw:active:not(:disabled) { box-shadow: none; transform: translateY(2px); }
+#role-warning { margin: 0 0 1rem; color: #8c2921; }
 #empty { margin: .25rem 0 1rem; color: var(--muted); }
 
 #draws { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(.8rem, 1.7vw, 1.5rem); }
