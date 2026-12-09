@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="会議の発表順、今日のテーマ、参加者とお題を選ぶスロット。">
 <title>ミーティングルーレット</title>
-<link rel="stylesheet" href="./style.css?v=5">
-<script defer src="./app.js?v=5"></script>
+<link rel="stylesheet" href="./style.css?v=6">
+<script defer src="./app.js?v=6"></script>
 </head>
 <body>
 <header class="bar"><a class="brand" href="./"><span aria-hidden="true">✳</span> ミーティングルーレット</a><a class="source" href="https://github.com/tsuruno/meeting-roulette">GitHub</a></header>
@@ -20,7 +20,6 @@
     <label class="enabled" data-kind="focus"><input type="checkbox" value="focus" aria-controls="draw-focus"> 今日のテーマ</label>
     <label class="enabled" data-kind="pair"><input type="checkbox" value="pair" aria-controls="draw-pair" checked> 参加者 × お題</label>
     <label class="enabled" data-kind="icebreaker"><input type="checkbox" value="icebreaker" aria-controls="draw-icebreaker"> アイスブレイク</label>
-    <label class="enabled" data-kind="retro"><input type="checkbox" value="retro" aria-controls="draw-retro"> 振り返り</label>
   </fieldset>
   <button id="draw" class="primary" type="button" disabled>選んだスロットを回す</button>
   <p id="empty" hidden>上のボックスからスロットを選ぶと、ここに表示されます。</p>
@@ -30,40 +29,33 @@
         <h2>発表順</h2>
       </header>
       <div class="reels"></div>
-      <div class="outcome" role="status" aria-atomic="true"></div>
     </section>
     <section class="draw-card" id="draw-focus" data-draw="focus" data-kind="focus" hidden>
       <header class="draw-header">
         <h2>今日のテーマ</h2>
       </header>
       <div class="reels"></div>
-      <div class="outcome" role="status" aria-atomic="true"></div>
     </section>
     <section class="draw-card" id="draw-pair" data-draw="pair" data-kind="pair" hidden>
       <header class="draw-header">
         <h2>参加者 × お題</h2>
       </header>
       <div class="reels"></div>
-      <div class="outcome" role="status" aria-atomic="true"></div>
     </section>
     <section class="draw-card" id="draw-icebreaker" data-draw="icebreaker" data-kind="icebreaker" hidden>
       <header class="draw-header">
         <h2>アイスブレイク</h2>
       </header>
       <div class="reels"></div>
-      <div class="outcome" role="status" aria-atomic="true"></div>
-    </section>
-    <section class="draw-card" id="draw-retro" data-draw="retro" data-kind="retro" hidden>
-      <header class="draw-header">
-        <h2>振り返り</h2>
-      </header>
-      <div class="reels"></div>
-      <div class="outcome" role="status" aria-atomic="true"></div>
     </section>
   </div>
   <footer class="privacy">候補とチェックの状態は、このブラウザーに保存されます。</footer>
   <p id="storage-warning" role="status"></p>
   <noscript>スロットを使うには JavaScript を有効にしてください。</noscript>
+  <section class="results" id="results" aria-labelledby="results-title" tabindex="-1" hidden>
+    <h2 id="results-title">抽選結果</h2>
+    <div class="results-list"></div>
+  </section>
 </main>
 <dialog id="editor" aria-labelledby="editor-title">
   <form>
@@ -81,8 +73,8 @@
   <div class="reel-row">
     <div class="reel-label"></div>
     <button class="edit" type="button">編集</button>
-    <div class="reel" aria-hidden="true">
-      <div class="reel-strip">
+    <div class="reel">
+      <div class="reel-strip" aria-hidden="true">
         <span class="reel-edge"></span>
         <span class="reel-value">—</span>
         <span class="reel-edge"></span>

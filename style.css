@@ -31,7 +31,6 @@ button:disabled { opacity:.55; cursor:default; }
 [data-kind=focus] { --reel-accent:#ffd486; --reel-ink:#4d2e10; --reel-bg:#fff2d9; }
 [data-kind=pair] { --reel-accent:#b6efa6; --reel-ink:#1b391c; --reel-bg:#e9ffdf; }
 [data-kind=icebreaker] { --reel-accent:#ffaecf; --reel-ink:#531d3b; --reel-bg:#ffe8f1; }
-[data-kind=retro] { --reel-accent:#95dcff; --reel-ink:#173c5a; --reel-bg:#e0f6ff; }
 .selector { min-width:0; display:flex; flex-wrap:wrap; gap:.5rem; padding:0; margin:0 0 .75rem; border:0; }
 .selector legend { color:var(--muted); margin-bottom:.45rem; font-size:.9rem; font-weight:700; padding:0; }
 .enabled { display:flex; align-items:center; gap:.45rem; min-height:3rem; padding:.5rem .65rem; background:#252032; border:1px solid #776889; border-radius:.65rem; cursor:pointer; font-weight:750; line-height:1.2; }
@@ -58,14 +57,21 @@ h2 { margin:0; font-size:1.2rem; }
 .reel-edge { opacity:.45; font-size:clamp(.9rem, 3vw, 1.25rem); font-weight:750; }
 .reel[data-spinning] { box-shadow:inset 0 0 .85rem #47375670, 0 0 .7rem var(--reel-accent); }
 .reel[data-landed] { background:var(--reel-bg); }
-.reel[data-landed] .reel-value { animation:land .35s ease-out; }
+.reel[data-landed] .reel-value, .reel-order { animation:land .35s ease-out; }
 @keyframes land { 0% { scale:.93; } 55% { scale:1.04; } 100% { scale:1; } }
-@media (prefers-reduced-motion:reduce) { .reel[data-landed] .reel-value { animation:none; } }
+@media (prefers-reduced-motion:reduce) { .reel[data-landed] .reel-value, .reel-order { animation:none; } }
 .edit { font-size:.9rem; }
 .candidates { grid-column:1 / -1; block-size:2.65rem; overflow:auto; scrollbar-gutter:stable; color:var(--muted); font-size:.85rem; overflow-wrap:anywhere; line-height:1.35; }
-.outcome { color:var(--reel-accent); overflow-wrap:anywhere; font-weight:750; }
-.outcome:not(:empty) { margin-top:.5rem; padding-top:.4rem; border-top:1px solid var(--line); }
-.outcome ol { display:flex; flex-wrap:wrap; gap:.25rem 1.55rem; margin:0; padding-left:1.55rem; }
+#draw-order .reel:has(.reel-order) { --window:9rem; }
+.reel:has(.reel-order)::before { display:none; }
+.reel-order { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; gap:.35rem 1.5rem; max-height:100%; min-height:0; margin:0; padding:.65rem 1rem .65rem 2.35rem; overflow:auto; text-align:left; font-size:clamp(.95rem, 3.8vw, 1.55rem); font-weight:850; overflow-wrap:anywhere; }
+.reel-order:focus-visible { outline-offset:-3px; }
+.results { margin-top:1.25rem; padding:clamp(.9rem, 3vw, 1.8rem); border:1px solid var(--line); border-radius:1rem; background:#211c2c; scroll-margin-block-start:1rem; }
+.results h2 { font-size:clamp(1.45rem, 4vw, 2rem); }
+.results-list { display:grid; gap:.65rem; margin-top:.7rem; }
+.result-item { min-width:0; padding:.75rem .95rem; border:1px solid var(--line); border-left:.28rem solid var(--reel-accent); border-radius:.65rem; background:#191523; color:var(--reel-accent); font-size:1.08rem; font-weight:750; overflow-wrap:anywhere; }
+.result-item h3 { margin:0 0 .4rem; color:#f8f4ff; font-size:1rem; }
+.result-item ol { margin:0; padding-left:1.5rem; }
 .privacy, #storage-warning { font-size:.85rem; margin:.65rem 0 0; }
 dialog { width:min(32rem, 100% - 2rem); border:1px solid #67597e; border-radius:.85rem; background:#22202f; color:inherit; padding:1.15rem; }
 dialog::backdrop { background:#0d0c15d9; }
@@ -75,10 +81,10 @@ textarea { display:block; width:100%; resize:vertical; margin:.35rem 0; padding:
 .dialog-actions { display:flex; justify-content:flex-end; gap:.5rem; }
 @media (min-width:720px) {
   #draws { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .draw-card { display:grid; grid-template-rows:auto 1fr 3.75rem; min-block-size:33rem; }
+  .draw-card { display:grid; grid-template-rows:auto 1fr; min-block-size:29rem; }
   .reel { --window:7.2rem; }
-  .reel-row:only-child .reel { --window:20.25rem; }
-  .outcome { overflow:auto; }
+  .reel-row:only-child .reel, #draw-order .reel:has(.reel-order) { --window:20.25rem; }
+  .results-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (max-width:420px) {
   :root { --gutter:.75rem; }

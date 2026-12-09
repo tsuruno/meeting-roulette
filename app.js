@@ -3,7 +3,6 @@ const defaults = {
   focus: '最初に結論を伝える\nまだ話していない人に意見を聞く\n良かった点を１つ共有する\n最後に次の一歩を確認する',
   tasks: '最初に近況を話す\nみんなに質問を１つ投げる\n会議の要点をまとめる\n最後に次のアクションを確認する',
   icebreaker: '最近ちょっと嬉しかったことは？\n今の気分を天気で表すと？\n最近誰かに勧めたいものは？\n今日の自分にひと言かけるなら？',
-  retro: '今日うまくいったことは？\n次回も続けたいことは？\n次回ひとつ変えるなら？\n今のうちに確認しておきたいことは？',
 };
 
 const definitions = {
@@ -11,20 +10,20 @@ const definitions = {
   focus: [['focus', 'テーマ']],
   pair: [['people', '参加者'], ['tasks', 'お題']],
   icebreaker: [['icebreaker', '質問']],
-  retro: [['retro', '問い']],
 };
 const listTitles = {
   people: '参加者',
   focus: '今日のテーマ',
   tasks: 'お題',
   icebreaker: 'アイスブレイクの質問',
-  retro: '振り返りの問い',
 };
 const storageKey = 'meeting-roulette:candidates:v1';
 const selectionKey = 'meeting-roulette:selection:v1';
 const maximum = 100;
 const drawButton = document.querySelector('#draw');
 const empty = document.querySelector('#empty');
+const results = document.querySelector('#results');
+const resultsList = results.querySelector('.results-list');
 const warning = document.querySelector('#storage-warning');
 const editor = document.querySelector('#editor');
 const editorTitle = document.querySelector('#editor-title');
@@ -101,18 +100,19 @@ const cards = [...document.querySelectorAll('[data-draw]')].map(card => {
   });
   checkbox.addEventListener('change', () => {
     save(selectionKey, cards.filter(entry => entry.checkbox.checked).map(entry => entry.id));
+    results.hidden = true;
     updateSelection();
   });
-  return { id, card, checkbox, reels, outcome: card.querySelector('.outcome') };
+  return { id, title, card, checkbox, reels };
 });
 
 function refresh(key) {
   for (const card of cards) {
     if (!card.reels.some(reel => reel.key === key)) continue;
-    card.outcome.replaceChildren();
     for (const reel of card.reels) {
       reel.options = candidates(lists[reel.key]);
       const count = reel.options.length;
+      resetOrderReel(reel);
       reel.window.removeAttribute('data-landed');
       showReel(reel, '—', reel.options[0], reel.options[1]);
       reel.summary.textContent = count ? reel.options.join('、') : '候補を追加してください';
@@ -145,6 +145,7 @@ editor.querySelector('form').addEventListener('submit', event => {
   if (lists[editing] !== candidateInput.value) {
     lists[editing] = candidateInput.value;
     save(storageKey, lists);
+    results.hidden = true;
     refresh(editing);
   }
   editor.close();
@@ -192,23 +193,56 @@ async function spin(reel, winner, reelIndex, reducedMotion) {
   reel.window.setAttribute('data-landed', '');
 }
 
+function orderList(names) {
+  const list = document.createElement('ol');
+  for (const name of names) {
+    const item = document.createElement('li');
+    item.textContent = name;
+    list.append(item);
+  }
+  return list;
+}
+
+function resetOrderReel(reel) {
+  reel.window.querySelector('.reel-order')?.remove();
+  reel.strip.hidden = false;
+}
+
 async function draw(entry, reducedMotion) {
-  const order = entry.id === 'order' ? shuffle(entry.reels[0].options) : [];
-  const winners = order.length ? [order[0]] : entry.reels.map(reel => pick(reel.options));
-  entry.outcome.replaceChildren();
+  if (entry.id === 'order') {
+    const reel = entry.reels[0];
+    const order = shuffle(reel.options);
+    resetOrderReel(reel);
+    await spin(reel, order[0], 0, reducedMotion);
+    const list = orderList(order);
+    list.className = 'reel-order';
+    list.setAttribute('aria-label', '発表順');
+    list.tabIndex = 0;
+    reel.strip.hidden = true;
+    reel.window.append(list);
+    return orderList(order);
+  }
+
+  const winners = entry.reels.map(reel => pick(reel.options));
   await Promise.all(entry.reels.map((reel, index) =>
     spin(reel, winners[index], index, reducedMotion)));
-  if (order.length) {
-    const list = document.createElement('ol');
-    for (const name of order) {
-      const item = document.createElement('li');
-      item.textContent = name;
-      list.append(item);
-    }
-    entry.outcome.append(list);
-  } else {
-    entry.outcome.textContent = winners.join(' × ');
-  }
+  return document.createTextNode(winners.join(' × '));
+}
+
+function showResults(entries, values, reducedMotion) {
+  const sections = entries.map((entry, index) => {
+    const section = document.createElement('section');
+    section.className = 'result-item';
+    section.dataset.kind = entry.id;
+    const heading = document.createElement('h3');
+    heading.textContent = entry.title;
+    section.append(heading, values[index]);
+    return section;
+  });
+  resultsList.replaceChildren(...sections);
+  results.hidden = false;
+  results.focus({ preventScroll: true });
+  results.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'instant' : 'smooth' });
 }
 
 function setSpinning(value) {
@@ -223,9 +257,11 @@ function setSpinning(value) {
 drawButton.addEventListener('click', async () => {
   const active = cards.filter(entry => entry.checkbox.checked);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  results.hidden = true;
   setSpinning(true);
   try {
-    await Promise.all(active.map(entry => draw(entry, reducedMotion)));
+    const values = await Promise.all(active.map(entry => draw(entry, reducedMotion)));
+    showResults(active, values, reducedMotion);
   } finally {
     setSpinning(false);
   }
