@@ -9,7 +9,7 @@ const definitions = {
   order: [['people', '参加者']],
   focus: [['focus', 'テーマ']],
   pair: [['people', '参加者'], ['tasks', 'お題']],
-  icebreaker: [['icebreaker', '質問']],
+  icebreaker: [['people', '話す人'], ['icebreaker', '質問']],
 };
 const listTitles = {
   people: '参加者',
@@ -24,6 +24,8 @@ const drawButton = document.querySelector('#draw');
 const empty = document.querySelector('#empty');
 const results = document.querySelector('#results');
 const resultsList = results.querySelector('.results-list');
+const copyButton = document.querySelector('#copy-results');
+const copyStatus = document.querySelector('#copy-status');
 const warning = document.querySelector('#storage-warning');
 const editor = document.querySelector('#editor');
 const editorTitle = document.querySelector('#editor-title');
@@ -32,6 +34,8 @@ const editorMessage = document.querySelector('#editor-message');
 const lists = { ...defaults };
 let selected = ['pair'];
 let editing;
+let pointerStartedOutside = false;
+let resultsText = '';
 let spinning = false;
 
 function load(key) {
@@ -68,6 +72,7 @@ function edit(key) {
   editorTitle.textContent = `${listTitles[key]}を編集`;
   candidateInput.value = lists[key];
   updateEditor();
+  pointerStartedOutside = false;
   editor.showModal();
 }
 
@@ -90,12 +95,12 @@ const cards = [...document.querySelectorAll('[data-draw]')].map(card => {
     editButton.addEventListener('click', () => edit(key));
     card.querySelector('.reels').append(row);
     return {
-      key, label, editButton,
+      key, editButton,
       window: row.querySelector('.reel'),
       value: row.querySelector('.reel-value'),
       strip: row.querySelector('.reel-strip'),
       edges: [...row.querySelectorAll('.reel-edge')],
-      summary: row.querySelector('.candidates'),
+      error: row.querySelector('.reel-error'),
     };
   });
   checkbox.addEventListener('change', () => {
@@ -114,11 +119,10 @@ function refresh(key) {
       const count = reel.options.length;
       resetOrderReel(reel);
       reel.window.removeAttribute('data-landed');
-      showReel(reel, '—', reel.options[0], reel.options[1]);
-      reel.summary.textContent = count ? reel.options.join('、') : '候補を追加してください';
-      if (count > maximum) reel.summary.textContent = `候補を ${maximum} 件以内にしてください。 ${reel.summary.textContent}`;
-      reel.summary.tabIndex = 0;
-      reel.summary.setAttribute('aria-label', `${reel.label}の候補一覧`);
+      showReel(reel, '—');
+      const message = count > maximum ? `候補を ${maximum} 件以内にしてください。` : '編集から候補を追加してください。';
+      reel.error.hidden = count > 0 && count <= maximum;
+      reel.error.textContent = reel.error.hidden ? '' : message;
     }
   }
   updateButton();
@@ -140,6 +144,18 @@ function updateButton() {
 
 candidateInput.addEventListener('input', updateEditor);
 document.querySelector('#cancel').addEventListener('click', () => editor.close());
+
+function isBackdrop(event) {
+  if (event.target !== editor) return false;
+  const { left, right, top, bottom } = editor.getBoundingClientRect();
+  return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+}
+
+editor.addEventListener('pointerdown', event => { pointerStartedOutside = isBackdrop(event); });
+editor.addEventListener('click', event => {
+  if (pointerStartedOutside && isBackdrop(event)) editor.close();
+  pointerStartedOutside = false;
+});
 editor.querySelector('form').addEventListener('submit', event => {
   event.preventDefault();
   if (lists[editing] !== candidateInput.value) {
@@ -220,13 +236,13 @@ async function draw(entry, reducedMotion) {
     list.tabIndex = 0;
     reel.strip.hidden = true;
     reel.window.append(list);
-    return orderList(order);
+    return order;
   }
 
   const winners = entry.reels.map(reel => pick(reel.options));
   await Promise.all(entry.reels.map((reel, index) =>
     spin(reel, winners[index], index, reducedMotion)));
-  return document.createTextNode(winners.join(' × '));
+  return winners.join(' × ');
 }
 
 function showResults(entries, values, reducedMotion) {
@@ -236,14 +252,32 @@ function showResults(entries, values, reducedMotion) {
     section.dataset.kind = entry.id;
     const heading = document.createElement('h3');
     heading.textContent = entry.title;
-    section.append(heading, values[index]);
+    const value = values[index];
+    section.append(heading, Array.isArray(value) ? orderList(value) : value);
     return section;
   });
+  const blocks = entries.map((entry, index) => {
+    const value = values[index];
+    const lines = Array.isArray(value) ? value.map((name, rank) => `${rank + 1}. ${name}`).join('\n') : value;
+    return `${entry.title}\n${lines}`;
+  });
+  resultsText = `抽選結果\n\n${blocks.join('\n\n')}`;
+  copyStatus.hidden = true;
   resultsList.replaceChildren(...sections);
   results.hidden = false;
   results.focus({ preventScroll: true });
   results.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'instant' : 'smooth' });
 }
+
+copyButton.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(resultsText);
+    copyStatus.textContent = '抽選結果をコピーしました。';
+  } catch {
+    copyStatus.textContent = 'コピーできませんでした。結果のテキストを選択してコピーしてください。';
+  }
+  copyStatus.hidden = false;
+});
 
 function setSpinning(value) {
   spinning = value;
