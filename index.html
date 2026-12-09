@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="会議の発表順、今日のテーマ、担当とお題を決める２段ルーレット。">
+<meta name="description" content="会議の発表順、今日のテーマ、担当とお題を決めるスロット。">
 <title>ミーティングルーレット</title>
 <link rel="stylesheet" href="./style.css">
 <script defer src="./app.js"></script>
@@ -11,29 +11,44 @@
 <body>
 <header class="bar"><a class="brand" href="./"><span aria-hidden="true">✳</span> ミーティングルーレット</a><a class="source" href="https://github.com/tsuruno/meeting-roulette">GitHub</a></header>
 <main>
-  <div class="intro"><h1>会議に、<br>ひと回し。</h1><p>発表の順番、今日のテーマ、誰が何をするか。<br>ルーレットで決めて、会議を始めよう。</p></div>
-  <nav aria-label="抽選モード">
-    <button type="button" data-mode="order" aria-pressed="true">発表順</button>
-    <button type="button" data-mode="focus" aria-pressed="false">今日のテーマ</button>
-    <button type="button" data-mode="pair" aria-pressed="false">担当 × お題</button>
-  </nav>
-  <p id="mode-note"></p>
-  <div id="wheels"></div>
-  <button id="draw" class="primary" type="button"></button>
-  <section class="result" aria-labelledby="result-title"><h2 id="result-title">抽選結果</h2><div id="result" role="status" aria-atomic="true">ここに結果が出ます。</div></section>
-  <p class="privacy">入力した候補は、このブラウザーに保存されます。</p>
+  <div class="intro">
+    <div><h1>会議に、ひと回し。</h1><p>使う抽選にチェックを入れて回そう。</p></div>
+    <button id="draw" class="primary" type="button">選んだ抽選を回す</button>
+  </div>
+  <div id="draws"></div>
+  <footer class="privacy">候補とチェックの状態は、このブラウザーに保存されます。</footer>
   <p id="storage-warning" role="status"></p>
-  <noscript>ルーレットを使うには JavaScript を有効にしてください。</noscript>
+  <noscript>スロットを使うには JavaScript を有効にしてください。</noscript>
 </main>
-<template id="wheel-template">
-  <section class="wheel-card">
-    <div class="dial" aria-hidden="true"><canvas width="600" height="600"></canvas><span class="pointer"></span><span class="hub">✳</span></div>
-    <div class="settings">
-      <h2></h2>
-      <label>候補を編集 <span>（１行に１つ）</span><textarea rows="4" spellcheck="false"></textarea></label>
-      <p class="count"></p>
+<dialog id="editor" aria-labelledby="editor-title">
+  <form>
+    <h2 id="editor-title"></h2>
+    <label for="candidate-input">候補（１行に１つ）</label>
+    <textarea id="candidate-input" rows="7" spellcheck="false" aria-describedby="editor-message" autofocus></textarea>
+    <p id="editor-message" role="status"></p>
+    <div class="dialog-actions">
+      <button id="cancel" type="button">キャンセル</button>
+      <button class="primary" type="submit">保存</button>
     </div>
+  </form>
+</dialog>
+<template id="draw-template">
+  <section class="draw-card">
+    <header class="draw-header">
+      <h2></h2>
+      <label class="enabled"><input type="checkbox"> 今回使う</label>
+    </header>
+    <div class="reels"></div>
+    <div class="outcome" role="status" aria-atomic="true"></div>
   </section>
+</template>
+<template id="reel-template">
+  <div class="reel-row">
+    <div class="reel-label"></div>
+    <div class="reel"><span class="reel-value">—</span></div>
+    <button class="edit" type="button">編集</button>
+    <div class="candidates"></div>
+  </div>
 </template>
 </body>
 </html>

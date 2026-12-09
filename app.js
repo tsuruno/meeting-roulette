@@ -4,123 +4,140 @@ const defaults = {
   tasks: '最初に近況を話す\nみんなに質問を１つ投げる\n会議の要点をまとめる\n最後に次のアクションを確認する',
 };
 
-const modes = {
-  order: { wheels: ['people'], note: '参加者全員の発表順を、重複なしで決めます。', action: '発表順を決める' },
-  focus: { wheels: ['focus'], note: '今日の会議でみんなが意識することを１つ選びます。', action: 'テーマを引く' },
-  pair: { wheels: ['people', 'tasks'], note: '上で担当者、下でお題を引いて「誰が何をするか」を決めます。', action: '２つのルーレットを回す' },
+const definitions = {
+  order: { title: '発表順', reels: [['people', '参加者']] },
+  focus: { title: '今日のテーマ', reels: [['focus', 'テーマ']] },
+  pair: { title: '担当 × お題', reels: [['people', '担当'], ['tasks', 'お題']] },
 };
-const titles = { people: '参加者', focus: '会議で意識すること', tasks: 'お題' };
-const colors = ['#d3ff82', '#c8b0ff', '#ffd087', '#ffaeb9', '#93ecd7', '#a9c8ff'];
+const listTitles = { people: '参加者', focus: '今日のテーマ', tasks: 'お題' };
 const storageKey = 'meeting-roulette:candidates:v1';
-const fullTurn = 2 * Math.PI;
+const selectionKey = 'meeting-roulette:selection:v1';
 const maximum = 100;
-const wheelContainer = document.querySelector('#wheels');
 const drawButton = document.querySelector('#draw');
-const result = document.querySelector('#result');
-const tabs = [...document.querySelectorAll('[data-mode]')];
 const warning = document.querySelector('#storage-warning');
+const editor = document.querySelector('#editor');
+const editorTitle = document.querySelector('#editor-title');
+const candidateInput = document.querySelector('#candidate-input');
+const editorMessage = document.querySelector('#editor-message');
 const lists = { ...defaults };
-let mode = 'pair';
-let wheels = [];
+let selected = ['pair'];
+let editing;
+let spinning = false;
 
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
-  for (const key of Object.keys(defaults)) {
-    if (typeof saved?.[key] === 'string') lists[key] = saved[key];
+function load(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    warning.textContent = 'ブラウザーの保存データを読み込めませんでした。';
+    return null;
   }
-} catch {
-  warning.textContent = '保存済みの候補を読み込めませんでした。';
+}
+
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    warning.textContent = '';
+  } catch {
+    warning.textContent = 'ブラウザーに保存できませんでした。このページを開いている間は使えます。';
+  }
 }
 
 function candidates(text) {
   return [...new Set(text.split(/\r?\n/).map(line => line.trim()).filter(Boolean))];
 }
 
-function paint(wheel, rotation = 0) {
-  const context = wheel.canvas.getContext('2d');
-  const radius = 294;
-  const options = wheel.options;
-  const segments = Math.max(1, options.length);
-  const slice = fullTurn / segments;
-  context.clearRect(0, 0, 600, 600);
-  context.save();
-  context.translate(300, 300);
-  context.rotate(rotation);
-  for (let index = 0; index < segments; index++) {
-    const start = -Math.PI / 2 + index * slice;
-    context.beginPath();
-    context.moveTo(0, 0);
-    context.arc(0, 0, radius, start, start + slice);
-    context.closePath();
-    context.fillStyle = options.length ? colors[index % colors.length] : '#504762';
-    context.fill();
-    context.strokeStyle = '#22202f';
-    context.lineWidth = 3;
-    context.stroke();
-    if (options.length && segments <= 16) {
-      const angle = start + slice / 2;
-      context.save();
-      context.rotate(angle);
-      context.translate(radius * .66, 0);
-      if (Math.cos(angle + rotation) < 0) context.rotate(Math.PI);
-      context.fillStyle = '#211a2c';
-      context.font = 'bold 31px system-ui, sans-serif';
-      context.textAlign = 'center';
-      context.textBaseline = 'middle';
-      const letters = Array.from(options[index]);
-      const label = letters.length > 8 ? letters.slice(0, 7).join('') + '…' : options[index];
-      context.fillText(label, 0, 0, radius * .62);
-      context.restore();
+const savedLists = load(storageKey);
+for (const key of Object.keys(lists)) {
+  if (typeof savedLists?.[key] === 'string') lists[key] = savedLists[key];
+}
+const savedSelection = load(selectionKey);
+if (Array.isArray(savedSelection)) selected = savedSelection;
+
+function edit(key) {
+  editing = key;
+  editorTitle.textContent = `${listTitles[key]}を編集`;
+  candidateInput.value = lists[key];
+  updateEditor();
+  editor.showModal();
+}
+
+function updateEditor() {
+  const count = candidates(candidateInput.value).length;
+  editorMessage.textContent = `${count} 件の候補（最大 ${maximum} 件。空行・重複は除外）`;
+  candidateInput.setCustomValidity(count > maximum ? `${maximum} 件以内にしてください。` : '');
+}
+
+const cards = Object.entries(definitions).map(([id, definition]) => {
+  const card = document.querySelector('#draw-template').content.firstElementChild.cloneNode(true);
+  card.querySelector('h2').textContent = definition.title;
+  const checkbox = card.querySelector('input');
+  checkbox.setAttribute('aria-label', `${definition.title}を今回使う`);
+  checkbox.checked = selected.includes(id);
+  const reels = definition.reels.map(([key, label]) => {
+    const row = document.querySelector('#reel-template').content.firstElementChild.cloneNode(true);
+    row.querySelector('.reel-label').textContent = label;
+    const editButton = row.querySelector('.edit');
+    editButton.setAttribute('aria-label', `${definition.title}の${label}を編集`);
+    editButton.addEventListener('click', () => edit(key));
+    card.querySelector('.reels').append(row);
+    return {
+      key, label, editButton,
+      window: row.querySelector('.reel'),
+      value: row.querySelector('.reel-value'),
+      summary: row.querySelector('.candidates'),
+    };
+  });
+  checkbox.addEventListener('change', () => {
+    save(selectionKey, cards.filter(entry => entry.checkbox.checked).map(entry => entry.id));
+    updateButton();
+  });
+  return { id, card, checkbox, reels, outcome: card.querySelector('.outcome') };
+});
+
+document.querySelector('#draws').append(...cards.map(entry => entry.card));
+
+function refresh(key) {
+  for (const card of cards) {
+    if (!card.reels.some(reel => reel.key === key)) continue;
+    card.outcome.replaceChildren();
+    for (const reel of card.reels) {
+      reel.options = candidates(lists[reel.key]);
+      const count = reel.options.length;
+      reel.value.textContent = '—';
+      reel.value.removeAttribute('title');
+      reel.summary.textContent = count ? reel.options.join('、') : '候補を追加してください';
+      if (count > maximum) reel.summary.textContent = `候補を ${maximum} 件以内にしてください。 ${reel.summary.textContent}`;
+      if (reel.summary.scrollHeight > reel.summary.clientHeight) {
+        reel.summary.tabIndex = 0;
+        reel.summary.setAttribute('aria-label', `${reel.label}の候補一覧`);
+      } else {
+        reel.summary.removeAttribute('tabindex');
+        reel.summary.removeAttribute('aria-label');
+      }
     }
   }
-  context.restore();
+  updateButton();
 }
 
 function updateButton() {
-  drawButton.disabled = wheels.some(wheel => !wheel.options.length || wheel.options.length > maximum);
+  const active = cards.filter(entry => entry.checkbox.checked);
+  const ready = active.length && active.every(entry =>
+    entry.reels.every(reel => reel.options?.length && reel.options.length <= maximum));
+  drawButton.disabled = spinning || !ready;
+  drawButton.textContent = spinning ? '抽選中…' : '選んだ抽選を回す';
 }
 
-function refresh(wheel) {
-  wheel.options = candidates(wheel.input.value);
-  wheel.angle = 0;
-  wheel.count.textContent = wheel.options.length > maximum
-    ? `候補を ${maximum} 件以内にしてください（現在 ${wheel.options.length} 件）。`
-    : `${wheel.options.length} 件の候補（空行・同じ候補は除外）`;
-  paint(wheel);
-}
-
-function showMode(nextMode) {
-  mode = nextMode;
-  const config = modes[mode];
-  tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.mode === mode)));
-  document.querySelector('#mode-note').textContent = config.note;
-  drawButton.textContent = config.action;
-  result.textContent = 'ここに結果が出ます。';
-  wheels = config.wheels.map(key => {
-    const card = document.querySelector('#wheel-template').content.firstElementChild.cloneNode(true);
-    card.querySelector('h2').textContent = titles[key];
-    const input = card.querySelector('textarea');
-    input.setAttribute('aria-label', `${titles[key]}の候補（１行に１つ）`);
-    input.value = lists[key];
-    const wheel = { card, input, canvas: card.querySelector('canvas'), count: card.querySelector('.count') };
-    input.addEventListener('input', () => {
-      lists[key] = input.value;
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(lists));
-        warning.textContent = '';
-      } catch {
-        warning.textContent = '候補を保存できませんでした。このページを開いている間は使えます。';
-      }
-      result.textContent = 'ここに結果が出ます。';
-      refresh(wheel);
-      updateButton();
-    });
-    refresh(wheel);
-    return wheel;
-  });
-  wheelContainer.replaceChildren(...wheels.map(wheel => wheel.card));
-  updateButton();
-}
+candidateInput.addEventListener('input', updateEditor);
+document.querySelector('#cancel').addEventListener('click', () => editor.close());
+editor.querySelector('form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (lists[editing] !== candidateInput.value) {
+    lists[editing] = candidateInput.value;
+    save(storageKey, lists);
+    refresh(editing);
+  }
+  editor.close();
+});
 
 function shuffle(items) {
   const ordered = [...items];
@@ -131,54 +148,72 @@ function shuffle(items) {
   return ordered;
 }
 
-function spin(wheel, selected) {
-  const slice = fullTurn / wheel.options.length;
-  const target = fullTurn - (wheel.options.indexOf(selected) + .5) * slice;
-  const start = wheel.angle;
-  const distance = fullTurn * 4 + (target - start + fullTurn) % fullTurn;
-  const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1150;
+function pick(options) {
+  return options[Math.floor(Math.random() * options.length)];
+}
+
+function spin(reel, winner, duration) {
+  reel.value.removeAttribute('title');
   return new Promise(resolve => {
-    const started = performance.now();
-    function frame(now) {
-      const progress = duration ? Math.min((now - started) / duration, 1) : 1;
-      paint(wheel, start + distance * (1 - (1 - progress) ** 3));
-      if (progress < 1) {
-        requestAnimationFrame(frame);
-      } else {
-        wheel.angle = target;
-        resolve();
-      }
+    function finish() {
+      reel.window.removeAttribute('data-spinning');
+      reel.value.textContent = winner;
+      reel.value.title = winner;
+      resolve();
     }
-    requestAnimationFrame(frame);
+    if (!duration) {
+      finish();
+      return;
+    }
+    reel.window.setAttribute('data-spinning', '');
+    reel.value.textContent = pick(reel.options);
+    const interval = setInterval(() => {
+      reel.value.textContent = pick(reel.options);
+    }, 90);
+    setTimeout(() => {
+      clearInterval(interval);
+      finish();
+    }, duration);
   });
 }
 
-tabs.forEach(tab => tab.addEventListener('click', () => showMode(tab.dataset.mode)));
-drawButton.addEventListener('click', async () => {
-  drawButton.disabled = true;
-  tabs.forEach(tab => { tab.disabled = true; });
-  wheels.forEach(wheel => { wheel.input.disabled = true; });
-  result.textContent = '抽選中…';
-  try {
-    const order = mode === 'order' ? shuffle(wheels[0].options) : [];
-    const picks = order.length ? [order[0]] : wheels.map(({ options }) => options[Math.floor(Math.random() * options.length)]);
-    await Promise.all(wheels.map((wheel, index) => spin(wheel, picks[index])));
-    if (order.length) {
-      const list = document.createElement('ol');
-      for (const name of order) {
-        const item = document.createElement('li');
-        item.textContent = name;
-        list.append(item);
-      }
-      result.replaceChildren(list);
-    } else {
-      result.textContent = picks.join(' × ');
+async function draw(entry, reducedMotion) {
+  const order = entry.id === 'order' ? shuffle(entry.reels[0].options) : [];
+  const winners = order.length ? [order[0]] : entry.reels.map(reel => pick(reel.options));
+  entry.outcome.replaceChildren();
+  await Promise.all(entry.reels.map((reel, index) =>
+    spin(reel, winners[index], reducedMotion ? 0 : 810 + 270 * index)));
+  if (order.length) {
+    const list = document.createElement('ol');
+    for (const name of order) {
+      const item = document.createElement('li');
+      item.textContent = name;
+      list.append(item);
     }
+    entry.outcome.append(list);
+  } else {
+    entry.outcome.textContent = winners.join(' × ');
+  }
+}
+
+function setSpinning(value) {
+  spinning = value;
+  for (const entry of cards) {
+    entry.checkbox.disabled = value;
+    entry.reels.forEach(reel => { reel.editButton.disabled = value; });
+  }
+  updateButton();
+}
+
+drawButton.addEventListener('click', async () => {
+  const active = cards.filter(entry => entry.checkbox.checked);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setSpinning(true);
+  try {
+    await Promise.all(active.map(entry => draw(entry, reducedMotion)));
   } finally {
-    tabs.forEach(tab => { tab.disabled = false; });
-    wheels.forEach(wheel => { wheel.input.disabled = false; });
-    updateButton();
+    setSpinning(false);
   }
 });
 
-showMode(mode);
+Object.keys(lists).forEach(refresh);
