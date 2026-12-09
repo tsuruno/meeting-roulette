@@ -7,6 +7,7 @@ const defaults = {
 };
 
 const definitions = {
+  facilitator: [['people', '参加者']],
   order: [['people', '参加者']],
   'order-prompt': [['orderPrompt', 'このお題で発表順を決める']],
   focus: [['focus', 'テーマ']],
