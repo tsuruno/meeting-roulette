@@ -2,14 +2,24 @@ const defaults = {
   people: 'さくら\nはる\nひなた\nあおい',
   focus: '最初に結論を伝える\nまだ話していない人に意見を聞く\n良かった点を１つ共有する\n最後に次の一歩を確認する',
   tasks: '最初に近況を話す\nみんなに質問を１つ投げる\n会議の要点をまとめる\n最後に次のアクションを確認する',
+  icebreaker: '最近ちょっと嬉しかったことは？\n今の気分を天気で表すと？\n最近誰かに勧めたいものは？\n今日の自分にひと言かけるなら？',
+  retro: '今日うまくいったことは？\n次回も続けたいことは？\n次回ひとつ変えるなら？\n今のうちに確認しておきたいことは？',
 };
 
 const definitions = {
   order: [['people', '参加者']],
   focus: [['focus', 'テーマ']],
   pair: [['people', '担当'], ['tasks', 'お題']],
+  icebreaker: [['icebreaker', '質問']],
+  retro: [['retro', '問い']],
 };
-const listTitles = { people: '参加者', focus: '今日のテーマ', tasks: 'お題' };
+const listTitles = {
+  people: '参加者',
+  focus: '今日のテーマ',
+  tasks: 'お題',
+  icebreaker: 'アイスブレイクの質問',
+  retro: '振り返りの問い',
+};
 const storageKey = 'meeting-roulette:candidates:v1';
 const selectionKey = 'meeting-roulette:selection:v1';
 const maximum = 100;
