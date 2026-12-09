@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="会議の発表順、今日のテーマ、参加者とお題を選ぶスロット。">
 <title>ミーティングルーレット</title>
-<link rel="stylesheet" href="./style.css?v=6">
-<script defer src="./app.js?v=6"></script>
+<link rel="stylesheet" href="./style.css?v=7">
+<script defer src="./app.js?v=7"></script>
 </head>
 <body>
-<header class="bar"><a class="brand" href="./"><span aria-hidden="true">✳</span> ミーティングルーレット</a><a class="source" href="https://github.com/tsuruno/meeting-roulette">GitHub</a></header>
+<header class="bar">
+  <h1 class="brand"><a href="./"><span aria-hidden="true">✳</span> ミーティングルーレット</a></h1>
+  <a class="source" href="https://github.com/tsuruno/meeting-roulette">GitHub</a>
+</header>
 <main>
-  <div class="intro">
-    <div><h1>ミーティングルーレット</h1></div>
-  </div>
   <fieldset class="selector">
     <legend>使うスロット</legend>
     <label class="enabled" data-kind="order"><input type="checkbox" value="order" aria-controls="draw-order"> 発表順</label>
@@ -53,7 +53,11 @@
   <p id="storage-warning" role="status"></p>
   <noscript>スロットを使うには JavaScript を有効にしてください。</noscript>
   <section class="results" id="results" aria-labelledby="results-title" tabindex="-1" hidden>
-    <h2 id="results-title">抽選結果</h2>
+    <div class="results-header">
+      <h2 id="results-title">抽選結果</h2>
+      <button id="copy-results" type="button">結果をコピー</button>
+    </div>
+    <p id="copy-status" role="status" hidden></p>
     <div class="results-list"></div>
   </section>
 </main>
@@ -80,7 +84,7 @@
         <span class="reel-edge"></span>
       </div>
     </div>
-    <div class="candidates"></div>
+    <p class="reel-error" hidden></p>
   </div>
 </template>
 </body>
