@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="会議の発表順、今日のテーマ、担当とお題を決める２段ルーレット。">
+<title>ミーティングルーレット</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./app.js"></script>
+</head>
+<body>
+<header class="bar"><a class="brand" href="./"><span aria-hidden="true">✳</span> ミーティングルーレット</a><a class="source" href="https://github.com/tsuruno/meeting-roulette">GitHub</a></header>
+<main>
+  <div class="intro"><h1>会議に、<br>ひと回し。</h1><p>発表の順番、今日のテーマ、誰が何をするか。<br>ルーレットで決めて、会議を始めよう。</p></div>
+  <nav aria-label="抽選モード">
+    <button type="button" data-mode="order" aria-pressed="true">発表順</button>
+    <button type="button" data-mode="focus" aria-pressed="false">今日のテーマ</button>
+    <button type="button" data-mode="pair" aria-pressed="false">担当 × お題</button>
+  </nav>
+  <p id="mode-note"></p>
+  <div id="wheels"></div>
+  <button id="draw" class="primary" type="button"></button>
+  <section class="result" aria-labelledby="result-title"><h2 id="result-title">抽選結果</h2><div id="result" role="status" aria-atomic="true">ここに結果が出ます。</div></section>
+  <p class="privacy">入力した候補は、このブラウザーに保存されます。</p>
+  <p id="storage-warning" role="status"></p>
+  <noscript>ルーレットを使うには JavaScript を有効にしてください。</noscript>
+</main>
+<template id="wheel-template">
+  <section class="wheel-card">
+    <div class="dial" aria-hidden="true"><canvas width="600" height="600"></canvas><span class="pointer"></span><span class="hub">✳</span></div>
+    <div class="settings">
+      <h2></h2>
+      <label>候補を編集 <span>（１行に１つ）</span><textarea rows="4" spellcheck="false"></textarea></label>
+      <p class="count"></p>
+    </div>
+  </section>
+</template>
+</body>
+</html>
