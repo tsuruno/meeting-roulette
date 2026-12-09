@@ -77,6 +77,7 @@ textarea { display:block; width:100%; resize:vertical; margin:.35rem 0; padding:
   #draws { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .draw-card { display:grid; grid-template-rows:auto 1fr 3.75rem; min-block-size:33rem; }
   .reel { --window:7.2rem; }
+  .reel-row:only-child .reel { --window:20.25rem; }
   .outcome { overflow:auto; }
 }
 @media (max-width:420px) {
