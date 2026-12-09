@@ -26,6 +26,7 @@ button:hover:not(:disabled) { border-color:var(--accent); }
 button:disabled { opacity:.55; cursor:default; }
 :focus-visible { outline:3px solid #fbd37f; outline-offset:3px; }
 [data-kind=order] { --reel-accent:#c8adff; --reel-ink:#2b184a; --reel-bg:#f4ebff; }
+[data-kind=order-prompt] { --reel-accent:#94dafb; --reel-ink:#173b55; --reel-bg:#e5f7ff; }
 [data-kind=focus] { --reel-accent:#ffd486; --reel-ink:#4d2e10; --reel-bg:#fff2d9; }
 [data-kind=pair] { --reel-accent:#b6efa6; --reel-ink:#1b391c; --reel-bg:#e9ffdf; }
 [data-kind=icebreaker] { --reel-accent:#ffaecf; --reel-ink:#531d3b; --reel-bg:#ffe8f1; }
