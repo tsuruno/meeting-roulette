@@ -155,23 +155,18 @@ button:disabled { opacity: .55; cursor: default; }
   gap: .5rem;
   margin: 0 0 .85rem;
 }
-.reel-options {
-  order: 1;
+.icebreaker-heading, .reel-options {
   display: flex;
-  flex: 0 0 100%;
   flex-wrap: wrap;
-  gap: .4rem .75rem;
+  align-items: center;
+  gap: .35rem .55rem;
   min-width: 0;
-  margin: .15rem 0 0;
-  padding: 0;
-  border: 0;
 }
-.reel-options legend { padding: 0; margin-bottom: .3rem; color: var(--muted); font-size: .85rem; }
 .reel-options label {
   display: flex;
   align-items: center;
-  gap: .4rem;
-  padding: .35rem .65rem;
+  gap: .3rem;
+  padding: .3rem .55rem;
   border: 1px solid var(--line);
   border-radius: 2rem;
   background: var(--paper);
@@ -339,5 +334,8 @@ textarea {
   :root { --gutter: .85rem; }
   .brand { letter-spacing: -.065em; }
   #draw { width: 100%; }
+  .icebreaker-heading h2 { font-size: 1.12rem; }
+  .icebreaker-heading, .reel-options { gap: .3rem; }
+  .reel-options label { padding: .26rem .36rem; font-size: .8rem; }
   .enabled { min-height: 2.55rem; padding-inline: .55rem; font-size: .86rem; }
 }
