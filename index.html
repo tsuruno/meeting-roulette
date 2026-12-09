@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="会議の発表順、今日のテーマ、参加者とお題を選ぶスロット。">
 <title>ミーティングルーレット</title>
-<link rel="stylesheet" href="./style.css?v=14">
-<script defer src="./app.js?v=14"></script>
+<link rel="stylesheet" href="./style.css?v=15">
+<script defer src="./app.js?v=15"></script>
 </head>
 <body>
 <header class="bar">
@@ -62,6 +62,11 @@
     <section class="draw-card" id="draw-icebreaker" data-draw="icebreaker" data-kind="icebreaker" hidden>
       <header class="draw-header">
         <h2>アイスブレイク</h2>
+        <fieldset class="reel-options">
+          <legend>表示する項目</legend>
+          <label><input type="checkbox" value="people" checked> 話す人</label>
+          <label><input type="checkbox" value="icebreaker" checked> 質問</label>
+        </fieldset>
       </header>
       <div class="reels"></div>
     </section>

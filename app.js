@@ -196,6 +196,7 @@ const listTitles = {
 };
 const storageKey = 'meeting-roulette:candidates:v1';
 const selectionKey = 'meeting-roulette:selection:v1';
+const icebreakerKey = 'meeting-roulette:icebreaker-reels:v1';
 const maximum = 100;
 const otherRole = { facilitator: 'timekeeper', timekeeper: 'facilitator' };
 const drawButton = document.querySelector('#draw');
@@ -247,6 +248,7 @@ for (const key of Object.keys(lists)) {
   const wasDefault = saved === previousDefaults[key] || (key === 'orderPrompt' && saved === previousOrderPrompt);
   if (typeof saved === 'string' && !wasDefault) lists[key] = saved;
 }
+const icebreakerSelection = load(icebreakerKey);
 const savedSelection = load(selectionKey);
 if (Array.isArray(savedSelection)) {
   selected = savedSelection.filter(id => Object.hasOwn(definitions, id));
@@ -281,13 +283,18 @@ const cards = [...document.querySelectorAll('[data-draw]')].map(card => {
   checkbox.checked = selected.includes(id);
   const reels = definitions[id].map(([key, label]) => {
     const row = document.querySelector('#reel-template').content.firstElementChild.cloneNode(true);
+    const toggle = card.querySelector(`.reel-options input[value="${key}"]`);
+    if (toggle && Array.isArray(icebreakerSelection)) {
+      toggle.checked = icebreakerSelection.includes(key);
+      row.hidden = !toggle.checked;
+    }
     row.querySelector('.reel-label').textContent = label;
     const editButton = row.querySelector('.edit');
     editButton.setAttribute('aria-label', `${title}の${label}を編集`);
     editButton.addEventListener('click', () => edit(key));
     card.querySelector('.reels').append(row);
     return {
-      key, editButton,
+      key, row, toggle, editButton,
       window: row.querySelector('.reel'),
       value: row.querySelector('.reel-value'),
       strip: row.querySelector('.reel-strip'),
@@ -303,6 +310,16 @@ const cards = [...document.querySelectorAll('[data-draw]')].map(card => {
   });
   const entry = { id, title, card, checkbox, runButton, reels };
   runButton.addEventListener('click', () => runDraws([entry]));
+  for (const reel of reels) {
+    reel.toggle?.addEventListener('change', () => {
+      reel.row.hidden = !reel.toggle.checked;
+      save(icebreakerKey, visibleReels(entry).map(item => item.key));
+      completed.delete(id);
+      results.hidden = true;
+      reels.forEach(resetReel);
+      updateButton();
+    });
+  }
   return entry;
 });
 
@@ -313,10 +330,7 @@ function refresh(key) {
     for (const reel of card.reels) {
       reel.options = candidates(lists[reel.key]);
       const count = reel.options.length;
-      resetOrderReel(reel);
-      reel.window.removeAttribute('data-landed');
-      reel.strip.setAttribute('aria-hidden', 'true');
-      showReel(reel, '—');
+      resetReel(reel);
       const message = count > maximum ? `候補を ${maximum} 件以内にしてください。` : '編集から候補を追加してください。';
       reel.error.hidden = count > 0 && count <= maximum;
       reel.error.textContent = reel.error.hidden ? '' : message;
@@ -331,8 +345,17 @@ function updateSelection() {
   updateButton();
 }
 
+function visibleReels(entry) {
+  return entry.reels.filter(reel => !reel.row.hidden);
+}
+
+function selectedEntries() {
+  return cards.filter(entry => entry.checkbox.checked && visibleReels(entry).length);
+}
+
 function canDraw(entry) {
-  return entry.reels.every(reel => reel.options?.length && reel.options.length <= maximum);
+  const reels = visibleReels(entry);
+  return reels.length > 0 && reels.every(reel => reel.options?.length && reel.options.length <= maximum);
 }
 
 function roleOptions(entry) {
@@ -341,7 +364,7 @@ function roleOptions(entry) {
 }
 
 function updateButton() {
-  const active = cards.filter(entry => entry.checkbox.checked);
+  const active = selectedEntries();
   const activeRoles = active.filter(entry => otherRole[entry.id]);
   const bothRoles = activeRoles.length === 2;
   const tooFewForBoth = bothRoles && activeRoles[0].reels[0].options?.length === 1;
@@ -441,6 +464,13 @@ function resetOrderReel(reel) {
   reel.strip.hidden = false;
 }
 
+function resetReel(reel) {
+  resetOrderReel(reel);
+  reel.window.removeAttribute('data-landed');
+  reel.strip.setAttribute('aria-hidden', 'true');
+  showReel(reel, '—');
+}
+
 async function draw(entry, reducedMotion, roleWinner) {
   if (entry.id === 'order') {
     const reel = entry.reels[0];
@@ -456,8 +486,9 @@ async function draw(entry, reducedMotion, roleWinner) {
     return order;
   }
 
-  const winners = roleWinner === undefined ? entry.reels.map(reel => pick(reel.options)) : [roleWinner];
-  await Promise.all(entry.reels.map((reel, index) =>
+  const reels = visibleReels(entry);
+  const winners = roleWinner === undefined ? reels.map(reel => pick(reel.options)) : [roleWinner];
+  await Promise.all(reels.map((reel, index) =>
     spin(reel, winners[index], index, reducedMotion)));
   return winners.join(' × ');
 }
@@ -501,7 +532,10 @@ function setSpinning(entries) {
   spinning = entries.length > 0;
   for (const entry of cards) {
     entry.checkbox.disabled = spinning;
-    entry.reels.forEach(reel => { reel.editButton.disabled = spinning; });
+    for (const reel of entry.reels) {
+      reel.editButton.disabled = spinning;
+      if (reel.toggle) reel.toggle.disabled = spinning;
+    }
     entry.runButton.textContent = entries.includes(entry) ? '抽選中…' : '回す';
   }
   updateButton();
@@ -535,7 +569,7 @@ async function runDraws(entries) {
   }
 }
 
-drawButton.addEventListener('click', () => runDraws(cards.filter(entry => entry.checkbox.checked)));
+drawButton.addEventListener('click', () => runDraws(selectedEntries()));
 
 Object.keys(lists).forEach(refresh);
 
