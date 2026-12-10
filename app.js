@@ -272,11 +272,16 @@ const expandedOrderPrompts = previousOrderDefaults.split('\n').flatMap(prompt =>
 
   const line = formatOrderChallenge(challenge.question, challenge.rule);
   return reverse ? [line, formatOrderChallenge(challenge.question, reverse)] : [line];
-}).join('\n');
+});
+
+const retiredOrderPrompts = new Set(
+  [...previousOrderPrompt.split('\n'), ...previousOrderDefaults.split('\n'), ...expandedOrderPrompts]
+    .filter(prompt => /五十音|文字数|名前が短い/.test(prompt))
+);
 
 const defaults = {
   ...previousDefaults,
-  orderPrompt: expandedOrderPrompts,
+  orderPrompt: expandedOrderPrompts.filter(prompt => !retiredOrderPrompts.has(prompt)).join('\n'),
   focus: `最初に結論を伝える
 まだ話していない人に意見を聞く
 昨日工夫したことを一つ共有する
@@ -376,7 +381,7 @@ const storageKey = 'meeting-roulette:candidates:v1';
 const selectionKey = 'meeting-roulette:selection:v1';
 const icebreakerKey = 'meeting-roulette:icebreaker-reels:v1';
 const maximum = 100;
-const orderPromptFormat = 2;
+const orderPromptFormat = 3;
 const otherRole = { facilitator: 'timekeeper', timekeeper: 'facilitator' };
 const drawButton = document.querySelector('#draw');
 const empty = document.querySelector('#empty');
@@ -428,15 +433,18 @@ function parseOrderChallenge(value) {
   return question && rule ? { question, rule } : undefined;
 }
 
-function migrateOrderPrompts(text) {
-  return text.split(/\r?\n/).map(line => {
-    const challenge = legacyOrderChallenges.get(line.trim());
-    return challenge ? formatOrderChallenge(challenge.question, challenge.rule) : line;
-  }).join('\n');
+function migrateOrderPrompts(text, legacyFormat) {
+  return text.split(/\r?\n/)
+    .filter(line => !retiredOrderPrompts.has(line.trim()))
+    .map(line => {
+      const challenge = legacyFormat ? legacyOrderChallenges.get(line.trim()) : undefined;
+      return challenge ? formatOrderChallenge(challenge.question, challenge.rule) : line;
+    }).join('\n');
 }
 
 const savedLists = load(storageKey);
-const legacyOrderFormat = savedLists?.orderPromptFormat !== orderPromptFormat;
+const legacyOrderFormat = ![2, orderPromptFormat].includes(savedLists?.orderPromptFormat);
+const needsOrderMigration = savedLists?.orderPromptFormat !== orderPromptFormat;
 for (const key of Object.keys(lists)) {
   const saved = savedLists?.[key];
   // Older versions stored every list together, including untouched defaults.
@@ -444,7 +452,7 @@ for (const key of Object.keys(lists)) {
     ? legacyOrderFormat && [previousDefaults.orderPrompt, previousOrderPrompt, previousOrderDefaults].includes(saved)
     : saved === previousDefaults[key] || (key === 'focus' && (saved === previousFocus || saved === ifThenFocus));
   if (typeof saved === 'string' && !wasDefault) {
-    lists[key] = key === 'orderPrompt' && legacyOrderFormat ? migrateOrderPrompts(saved) : saved;
+    lists[key] = key === 'orderPrompt' && needsOrderMigration ? migrateOrderPrompts(saved, legacyOrderFormat) : saved;
   }
 }
 const icebreakerSelection = load(icebreakerKey);
