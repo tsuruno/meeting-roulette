@@ -151,7 +151,7 @@ const ifThenFocus = `もし会議が始まったら、今日決めたいこと�
 もし欠席者にも共有が必要なら、会議後に結論と次の行動を一文ずつ送る
 もし終了前にやることが複数残ったら、最初に着手することを一つ確認する`;
 
-const orderChallenges = new Map([
+const legacyOrderChallenges = new Map([
   ['１〜20の数字をチャットか紙に出して、小さい順', {
     question: '１〜20から数字を一つ選び、全員同時に出してください',
     rule: '数字が小さい人から話します。',
@@ -222,9 +222,7 @@ const orderChallenges = new Map([
   }],
 ]);
 
-const defaults = {
-  ...previousDefaults,
-  orderPrompt: `今朝早く起きた人から
+const previousOrderDefaults = `今朝早く起きた人から
 スマホの充電残量が少ない人から
 誕生日を１月１日から月日順に
 次の誕生日が近い人から
@@ -236,8 +234,49 @@ const defaults = {
 ファシリが最初に話し、その人が次の人を指名する
 前回最後に話した人から。その後は前回と同じ順
 前回と逆の順番
-${[...orderChallenges.keys()].join('\n')}
-チームに入った時期が新しい人から`,
+${[...legacyOrderChallenges.keys()].join('\n')}
+チームに入った時期が新しい人から`;
+
+const reverseOrderOptions = new Map([
+  ['今朝早く起きた人から', '今朝遅く起きた人から'],
+  ['スマホの充電残量が少ない人から', 'スマホの充電残量が多い人から'],
+  ['誕生日を１月１日から月日順に', '誕生日を12月31日から月日の逆順に'],
+  ['次の誕生日が近い人から', '次の誕生日が遠い人から'],
+  ['名前の読みの五十音順', '名前の読みを五十音の逆順に'],
+  ['名字の読みを五十音の逆順に', '名字の読みの五十音順'],
+  ['呼ばれたい名前の文字数が少ない人から', '呼ばれたい名前の文字数が多い人から'],
+  ['会議に入った順', '会議に入ったのが遅い人から'],
+  ['話したい人から挙手順', '全員が一人ずつ挙手してください ｜ 最後に挙手した人から、挙手と逆の順番で話します。'],
+  ['１〜20の数字をチャットか紙に出して、小さい順', '数字が大きい人から話します。'],
+  ['１〜100で選んだ数字が50に近い順', '選んだ数字が50から遠い人から話します。'],
+  ['好きな曜日で月曜から日曜の順', '日曜日から月曜日へ、逆順に話します。'],
+  ['好きな季節で春・夏・秋・冬の順', '冬、秋、夏、春の順に話します。'],
+  ['好きな色を一つ挙げ、色名の五十音順', '色の名前を五十音の逆順に並べて話します。'],
+  ['好きな動物を一つ挙げ、動物名の五十音順', '動物の名前を五十音の逆順に並べて話します。'],
+  ['今食べたいものを一つ挙げ、名前が短い順', '食べたいものの名前をひらがなで数え、文字数が多い人から話します。'],
+  ['好きな果物を一つ挙げ、名前の五十音順', '果物の名前を五十音の逆順に並べて話します。'],
+  ['好きなおにぎりの具を一つ挙げ、名前の五十音順', '具の名前を五十音の逆順に並べて話します。'],
+  ['好きな飲み物を一つ挙げ、名前の五十音順', '飲み物の名前を五十音の逆順に並べて話します。'],
+  ['好きなものを一つ挙げ、名前の最後の文字の五十音順', '挙げたものの名前を、最後の文字の五十音の逆順に並べます。'],
+  ['チームに入った時期が新しい人から', 'チームに入った時期が古い人から'],
+]);
+
+function formatOrderChallenge(question, rule) {
+  return `${question} ｜ ${rule}`;
+}
+
+const expandedOrderPrompts = previousOrderDefaults.split('\n').flatMap(prompt => {
+  const challenge = legacyOrderChallenges.get(prompt);
+  const reverse = reverseOrderOptions.get(prompt);
+  if (!challenge) return reverse ? [prompt, reverse] : [prompt];
+
+  const line = formatOrderChallenge(challenge.question, challenge.rule);
+  return reverse ? [line, formatOrderChallenge(challenge.question, reverse)] : [line];
+}).join('\n');
+
+const defaults = {
+  ...previousDefaults,
+  orderPrompt: expandedOrderPrompts,
   focus: `最初に結論を伝える
 まだ話していない人に意見を聞く
 昨日工夫したことを一つ共有する
@@ -337,6 +376,7 @@ const storageKey = 'meeting-roulette:candidates:v1';
 const selectionKey = 'meeting-roulette:selection:v1';
 const icebreakerKey = 'meeting-roulette:icebreaker-reels:v1';
 const maximum = 100;
+const orderPromptFormat = 2;
 const otherRole = { facilitator: 'timekeeper', timekeeper: 'facilitator' };
 const drawButton = document.querySelector('#draw');
 const empty = document.querySelector('#empty');
@@ -380,14 +420,32 @@ function candidates(text) {
   return [...new Set(text.split(/\r?\n/).map(line => line.trim()).filter(Boolean))];
 }
 
+function parseOrderChallenge(value) {
+  const divider = value.indexOf('｜');
+  if (divider < 0) return undefined;
+  const question = value.slice(0, divider).trim();
+  const rule = value.slice(divider + 1).trim();
+  return question && rule ? { question, rule } : undefined;
+}
+
+function migrateOrderPrompts(text) {
+  return text.split(/\r?\n/).map(line => {
+    const challenge = legacyOrderChallenges.get(line.trim());
+    return challenge ? formatOrderChallenge(challenge.question, challenge.rule) : line;
+  }).join('\n');
+}
+
 const savedLists = load(storageKey);
+const legacyOrderFormat = savedLists?.orderPromptFormat !== orderPromptFormat;
 for (const key of Object.keys(lists)) {
   const saved = savedLists?.[key];
   // Older versions stored every list together, including untouched defaults.
-  const wasDefault = saved === previousDefaults[key]
-    || (key === 'orderPrompt' && saved === previousOrderPrompt)
-    || (key === 'focus' && (saved === previousFocus || saved === ifThenFocus));
-  if (typeof saved === 'string' && !wasDefault) lists[key] = saved;
+  const wasDefault = key === 'orderPrompt'
+    ? legacyOrderFormat && [previousDefaults.orderPrompt, previousOrderPrompt, previousOrderDefaults].includes(saved)
+    : saved === previousDefaults[key] || (key === 'focus' && (saved === previousFocus || saved === ifThenFocus));
+  if (typeof saved === 'string' && !wasDefault) {
+    lists[key] = key === 'orderPrompt' && legacyOrderFormat ? migrateOrderPrompts(saved) : saved;
+  }
 }
 const icebreakerSelection = load(icebreakerKey);
 const savedSelection = load(selectionKey);
@@ -406,9 +464,16 @@ function edit(key) {
 }
 
 function updateEditor() {
-  const count = candidates(candidateInput.value).length;
-  editorMessage.textContent = `${count} 件の候補（最大 ${maximum} 件。空行・重複は除外）`;
-  candidateInput.setCustomValidity(count > maximum ? `${maximum} 件以内にしてください。` : '');
+  const items = candidates(candidateInput.value);
+  editorMessage.textContent = `${items.length} 件の候補（最大 ${maximum} 件。空行・重複は除外）`;
+  let error = items.length > maximum ? `${maximum} 件以内にしてください。` : '';
+  if (editing === 'orderPrompt') {
+    editorMessage.textContent += ' 後で並べ方を見せる場合は「最初に出す文 ｜ 後で見せる並べ方」の形で書きます。';
+    if (!error && items.some(item => item.includes('｜') && !parseOrderChallenge(item))) {
+      error = '「｜」の前に最初に出す文、後ろに並べ方を書いてください。';
+    }
+  }
+  candidateInput.setCustomValidity(error);
 }
 
 const cards = [...document.querySelectorAll('[data-draw]')].map(card => {
@@ -539,7 +604,7 @@ editor.querySelector('form').addEventListener('submit', event => {
   event.preventDefault();
   if (lists[editing] !== candidateInput.value) {
     lists[editing] = candidateInput.value;
-    save(storageKey, lists);
+    save(storageKey, { ...lists, orderPromptFormat });
     results.hidden = true;
     refresh(editing);
   }
@@ -560,7 +625,7 @@ function pick(options) {
 }
 
 function displayReelText(reel, value) {
-  return reel.key === 'orderPrompt' ? orderChallenges.get(value)?.question ?? value : value;
+  return reel.key === 'orderPrompt' ? parseOrderChallenge(value)?.question ?? value : value;
 }
 
 function showReel(reel, center, top = '', bottom = '') {
@@ -670,7 +735,7 @@ function appendConcealedRule(section, challenge) {
 }
 
 function concealedChallenge(entry, value) {
-  return entry.id === 'order-prompt' ? orderChallenges.get(value) : undefined;
+  return entry.id === 'order-prompt' ? parseOrderChallenge(value) : undefined;
 }
 
 function showResults(reducedMotion) {
