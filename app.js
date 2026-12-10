@@ -238,7 +238,38 @@ const defaults = {
 前回と逆の順番
 ${[...orderChallenges.keys()].join('\n')}
 チームに入った時期が新しい人から`,
-  focus: previousFocus,
+  focus: `最初に結論を伝える
+まだ話していない人に意見を聞く
+昨日工夫したことを一つ共有する
+今日のゴールを共有する
+最初になぜこの会をやっているのか言語化してみる
+話の最後に何を相談したいか添える
+専門用語を使ったら短く言い換える
+具体例を一つ添えて説明する
+分かっている事実と仮説を分けて話す
+分からないことを一人一つ質問する
+曖昧な言葉が出たら意味をそろえる
+相手の話を一度要約してから返す
+発言を遮らず最後まで聞く
+意見を求めたら少し待ってみる
+最初に質問してから自分の意見を話す
+似ている意見は重ねず、違う点を補う
+賛成するときは理由も一言添える
+反対するときは懸念を具体的に伝える
+反対意見に対して何があれば解消するか聞く
+うまくいかなかった場合を一つ考える
+今のタスクが終わったら誰がどう嬉しいのか、最初に説明してみる
+複数案があるときは先に比較軸を決める
+意見が割れたら共通点から確認する
+結論を急がず、全員が一度考える時間を取る
+一番小さく試せる案を考える
+困っていることを言いやすい空気をつくる
+誰かの提案に一つ付け足してみる
+議論の相手ではなく課題に焦点を当てる
+途中で認識のずれがないか聞く
+最後に誰が何をするか言葉にする
+期限が必要なアクションには期限を添える
+最後に一言で会議の結論を確認する`,
   icebreaker: `${previousDefaults.icebreaker}
 最近おいしかった食べ物は？
 今日の朝ごはんは何だった？
@@ -355,7 +386,7 @@ for (const key of Object.keys(lists)) {
   // Older versions stored every list together, including untouched defaults.
   const wasDefault = saved === previousDefaults[key]
     || (key === 'orderPrompt' && saved === previousOrderPrompt)
-    || (key === 'focus' && saved === ifThenFocus);
+    || (key === 'focus' && (saved === previousFocus || saved === ifThenFocus));
   if (typeof saved === 'string' && !wasDefault) lists[key] = saved;
 }
 const icebreakerSelection = load(icebreakerKey);
